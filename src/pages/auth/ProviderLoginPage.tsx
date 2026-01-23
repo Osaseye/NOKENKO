@@ -3,192 +3,178 @@ import { Link } from 'react-router-dom';
 
 export const ProviderLoginPage = () => {
   return (
-    <div className="flex min-h-screen w-full flex-row overflow-hidden bg-background-light text-slate-900 font-display transition-colors duration-200">
-      {/* Left Column: Visuals & Context (Hidden on mobile) */}
-      <div className="hidden lg:flex lg:w-5/12 relative flex-col justify-between bg-primary overflow-hidden">
-        {/* Background Image with Overlay */}
-        <div className="absolute inset-0 z-0">
-          <img 
-            className="h-full w-full object-cover opacity-20 mix-blend-overlay grayscale" 
-            alt="Abstract medical technology background with digital data visualization" 
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsu1NGJacQXi064QjYkTLy7B1shXC_pWxnrk7pyKJrWaCmYsMefYsfCtDqcz7yFMqd1SF3-NcBpmsesycLj2_4yGKvBeoHVK4Ko_N4O142WWD2Tbh7C5arDq-fBlMcQBnlsmlZVIwsxsbizr4xx7S6gF0_PeBBEU6Kjbpb5wPNl2sJ7FTlzlvCsMyxsKiOU3yIvFd2HzqjQU64KOh3-xLQCcDz-3kgX2wlyPFp9TuvHiN2hyxt7bAD-TpgyELpnAAJUo9RuNlZOncD"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-primary/90 to-blue-900/90 mix-blend-multiply"></div>
-        </div>
+    <div className="relative h-screen w-full flex flex-col lg:flex-row overflow-hidden font-display bg-background-light text-slate-900 antialiased selection:bg-primary selection:text-white">
+      {/* Left Split: Branding Panel */}
+      <div className="relative hidden lg:flex w-4/12 xl:w-5/12 bg-primary flex-col justify-between p-6 lg:p-8 text-white overflow-hidden shrink-0 order-first lg:sticky lg:top-0 lg:h-screen lg:max-h-screen">
+        {/* Desktop: use the provided BP image */}
+        <div 
+          className="absolute inset-0 z-0 bg-cover bg-center filter brightness-75" 
+          aria-hidden="true"
+          style={{ backgroundImage: "url('/provider-bp.jpg')" }}
+        />
+
+        {/* Dark overlay for readability */}
+        <div className="absolute inset-0 z-0 bg-black/55" />
+
+        {/* Subtle decorative blobs */}
+        <div className="absolute top-1/4 right-0 w-24 h-24 bg-black/20 rounded-full filter blur-2xl opacity-10 animate-blob"></div>
+        <div className="absolute bottom-1/4 left-0 w-24 h-24 bg-black/20 rounded-full filter blur-2xl opacity-10 animate-blob animation-delay-2000"></div>
         
-        {/* Top Brand Area */}
-        <div className="relative z-10 p-12">
-          <div className="flex items-center gap-3 text-white">
-            <div className="flex items-center justify-center rounded-lg bg-white/20 p-2 backdrop-blur-md">
-              <span className="material-symbols-outlined text-3xl">health_and_safety</span>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold leading-none tracking-tight">Unified Health Record</h1>
-              <p className="text-xs font-medium text-blue-100 opacity-80 mt-1">Federal Ministry of Health Nigeria</p>
-            </div>
+        {/* Header / Logo Area */}
+        <header className="relative z-10 flex items-center gap-3">
+          <div className="flex items-center justify-center size-10 text-white p-1">
+            <img src="/icon.png" alt="Nokenko Icon" className="w-full h-full object-contain" />
           </div>
-        </div>
+          <span className="font-display font-bold text-2xl tracking-tight text-white">
+             Nokenko
+          </span>
+        </header>
         
-        {/* Middle Quote/Context */}
-        <div className="relative z-10 px-12 py-6">
-          <h2 className="text-4xl font-bold text-white leading-tight mb-6">Advancing Healthcare <br/>Through Digital Unity.</h2>
-          <div className="w-16 h-1 bg-blue-300 rounded mb-6"></div>
-          <p className="text-blue-100 text-lg leading-relaxed max-w-md">
-            The Portable Digital Health Twin platform ensures continuity of care across all Nigerian facilities. Secure, reliable, and instant access for licensed practitioners.
+        {/* Hero Content */}
+        <div className="relative z-10 mt-auto mb-8 max-w-xl">
+          <h2 className="text-2xl lg:text-3xl font-bold leading-tight tracking-tight mb-4">
+            Advancing Healthcare Through Digital Unity
+          </h2>
+          <p className="text-sm text-blue-100/85 font-medium leading-snug max-w-sm">
+            The Portable Digital Health Twin platform ensures continuity of care across all Nigerian facilities.
           </p>
         </div>
         
-        {/* Bottom Stats */}
-        <div className="relative z-10 p-12 bg-black/10 backdrop-blur-sm border-t border-white/10 flex justify-between">
-          <div>
-            <p className="text-2xl font-bold text-white">2.4M+</p>
-            <p className="text-sm text-blue-200">Patient Records</p>
+        {/* Bottom Stats / Trust Indicators */}
+        <div className="relative z-10 flex flex-wrap gap-4 text-xs font-medium text-blue-100/80 border-t border-white/10 pt-6">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[20px]">verified_user</span>
+            <span>NDPR Compliant</span>
           </div>
-          <div>
-            <p className="text-2xl font-bold text-white">99.9%</p>
-            <p className="text-sm text-blue-200">Uptime</p>
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-white">256-bit</p>
-            <p className="text-sm text-blue-200">AES Encryption</p>
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[20px]">lock</span>
+            <span>AES-256 Encryption</span>
           </div>
         </div>
       </div>
 
-      {/* Right Column: Login Form */}
-      <div className="w-full lg:w-7/12 flex flex-col relative bg-white overflow-y-auto">
-        {/* Mobile Header */}
-        <div className="lg:hidden p-6 border-b border-slate-200 flex items-center justify-between bg-white">
-          <div className="flex items-center gap-3 text-primary">
-            <span className="material-symbols-outlined text-3xl">health_and_safety</span>
-            <span className="font-bold text-lg text-slate-900">UHR Nigeria</span>
+      {/* Right Split: Login Form */}
+      <div className="relative flex-1 flex flex-col lg:justify-start justify-center items-center p-3 sm:p-6 lg:p-8 bg-white overflow-y-auto h-screen no-scrollbar">
+        {/* Top Right: Contact Link */}
+        <div className="absolute top-6 right-6 lg:top-10 lg:right-10 hidden sm:block">
+          <a className="text-sm font-semibold text-slate-500 hover:text-primary transition-colors flex items-center gap-2" href="#">
+            <span className="material-symbols-outlined text-[18px]">support_agent</span>
+            Contact Support
+          </a>
+        </div>
+
+        {/* Mobile header: icon + app name centered */}
+        <div className="lg:hidden w-full flex flex-col items-center gap-2 mb-4">
+          <img src="/icon.png" alt="Nokenko" className="w-14 h-14 object-contain" />
+          <span className="font-display font-semibold text-lg text-slate-900">Nokenko</span>
+        </div>
+        
+        <div className="w-full max-w-[340px] flex flex-col gap-5 pt-8 lg:pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
+          {/* Headings */}
+          <div className="text-center lg:text-left space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 mb-1">
+              <span className="material-symbols-outlined text-primary text-[14px]">verified_user</span>
+              <span className="text-[10px] font-bold text-primary uppercase tracking-wide">HCP Portal</span>
+            </div>
+            <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">Doctor Portal</h2>
+            <p className="text-slate-500 text-sm">Enter your credentials to access the system.</p>
           </div>
-        </div>
-        
-        {/* Top Utility Bar */}
-        <div className="w-full flex justify-end px-8 py-6 gap-6">
-          <a className="text-sm font-medium text-slate-600 hover:text-primary transition-colors" href="#">Help Center</a>
-          <a className="text-sm font-medium text-slate-600 hover:text-primary transition-colors" href="#">Verify License</a>
-        </div>
-        
-        {/* Center Content */}
-        <div className="flex-1 flex items-center justify-center p-6 md:p-12">
-          <div className="w-full max-w-lg space-y-8">
-            {/* Headings & Chips */}
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1">
-                <span className="material-symbols-outlined text-primary text-[18px]">verified_user</span>
-                <span className="text-xs font-semibold text-primary uppercase tracking-wide">HCP Portal Access</span>
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">Doctor Secure Portal</h2>
-                <p className="text-slate-500 text-base">Please enter your credentials to access the Unified Health Record system.</p>
+          
+          {/* Main Form */}
+          <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+            {/* License ID Field */}
+            <div className="space-y-1.5">
+              <label className="text-sm font-semibold text-slate-700 ml-1">License Number</label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <span className="material-symbols-outlined text-slate-400 text-[20px]">id_card</span>
+                </div>
+                <input 
+                  className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
+                  placeholder="e.g. 123456" 
+                  type="text"
+                />
               </div>
             </div>
             
-            {/* Main Form */}
-            <form className="space-y-6 mt-8" onSubmit={(e) => e.preventDefault()}>
-              {/* License ID Field */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">Professional ID / License Number</label>
-                <div className="relative flex items-center">
-                  <input 
-                    className="block w-full rounded-lg border-slate-200 bg-white text-slate-900 shadow-sm focus:border-primary focus:ring-primary sm:text-base py-3 pl-4 pr-12 h-14 placeholder:text-slate-400" 
-                    placeholder="MDCN License Number (e.g. 123456)" 
-                    type="text"
-                  />
-                  <div className="absolute right-0 top-0 bottom-0 flex items-center justify-center px-4 bg-slate-50 border-l border-slate-200 rounded-r-lg">
-                    <span className="material-symbols-outlined text-slate-400">id_card</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Facility Select */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">Select Facility</label>
-                <div className="relative">
-                  <select 
-                    className="block w-full appearance-none rounded-lg border-slate-200 bg-white text-slate-900 shadow-sm focus:border-primary focus:ring-primary sm:text-base py-3 pl-4 pr-12 h-14"
-                    defaultValue=""
-                  >
-                    <option disabled value="">Search for hospital or clinic...</option>
-                    <option value="LUTH">Lagos University Teaching Hospital</option>
-                    <option value="UCH">University College Hospital, Ibadan</option>
-                    <option value="NHA">National Hospital Abuja</option>
-                    <option value="FMC">Federal Medical Centre, Ebute Metta</option>
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500">
-                    <span className="material-symbols-outlined">domain</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Password Field */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-sm font-medium text-slate-700">Password</label>
-                  <a className="text-sm font-medium text-primary hover:text-blue-700" href="#">Forgot password?</a>
-                </div>
-                <div className="relative flex items-center">
-                  <input 
-                    className="block w-full rounded-lg border-slate-200 bg-white text-slate-900 shadow-sm focus:border-primary focus:ring-primary sm:text-base py-3 pl-4 pr-12 h-14 placeholder:text-slate-400" 
-                    placeholder="Enter your secure password" 
-                    type="password"
-                  />
-                  <div className="absolute right-0 top-0 bottom-0 flex items-center justify-center px-4 bg-slate-50 border-l border-slate-200 rounded-r-lg cursor-pointer hover:bg-slate-100">
-                    <span className="material-symbols-outlined text-slate-400">visibility</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Submit Button */}
-              <button 
-                className="group relative flex w-full justify-center rounded-lg bg-primary px-4 py-4 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-all shadow-lg shadow-blue-500/30" 
-                type="submit"
-              >
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3">
-                  <span className="material-symbols-outlined group-hover:text-blue-200">lock_open</span>
-                </span>
-                Secure Login
-              </button>
-            </form>
-            
-            {/* Security Badge */}
-            <div className="pt-6 border-t border-slate-200">
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-slate-100">
-                <div className="shrink-0 text-slate-500 mt-0.5">
-                  <span className="material-symbols-outlined text-[20px]">encrypted</span>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-900">Secure Medical Access - 256-bit Encryption</p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    All activities are logged and monitored. Unauthorized access is a punishable offense under the National Health Act.
-                  </p>
+            {/* Facility Select */}
+            <div className="space-y-1.5">
+              <label className="text-sm font-semibold text-slate-700 ml-1">Select Facility</label>
+              <div className="relative">
+                <select 
+                  className="w-full h-10 appearance-none rounded-lg border border-slate-200 bg-slate-50 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all sm:text-sm pl-4 pr-10"
+                  defaultValue=""
+                >
+                  <option disabled value="">Search facility...</option>
+                  <option value="LUTH">Lagos University Teaching Hospital</option>
+                  <option value="NHA">National Hospital Abuja</option>
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                  <span className="material-symbols-outlined text-[20px]">domain</span>
                 </div>
               </div>
             </div>
             
-            {/* Register Link */}
-            <div className="text-center">
-              <p className="text-sm text-slate-600">
-                Not registered on the Unified Platform? 
-                <a className="font-medium text-primary hover:text-blue-700 ml-1" href="#">Register New Practitioner</a>
+            {/* Password Field */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between ml-1">
+                <label className="text-sm font-semibold text-slate-700">Password</label>
+                <a className="text-xs font-semibold text-primary hover:text-blue-700" href="#">Forgot?</a>
+              </div>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <span className="material-symbols-outlined text-slate-400 text-[20px]">lock</span>
+                </div>
+                <input 
+                  className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 pl-10 pr-10 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
+                  placeholder="••••••••" 
+                  type="password"
+                />
+              </div>
+            </div>
+            
+            {/* Submit Button */}
+            <button 
+              className="w-full h-10 mt-2 bg-primary hover:bg-blue-800 text-white font-semibold rounded-lg shadow transition-all transform active:scale-[0.99] flex items-center justify-center gap-2 text-sm" 
+              type="submit"
+            >
+              <span className="material-symbols-outlined text-[18px]">lock_open</span>
+              Secure Login
+            </button>
+          </form>
+          
+          {/* Security Badge */}
+          <div className="pt-4 border-t border-slate-200">
+            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-slate-50">
+              <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0">encrypted</span>
+              <p className="text-[10px] text-slate-500 leading-tight">
+                Secure Medical Access - 256-bit Encryption. Unauthorized access is punishable under the National Health Act.
               </p>
             </div>
           </div>
+          
+          {/* Register Link */}
+          <div className="text-center pt-2">
+            <p className="text-sm text-slate-600">
+              New practitioner? 
+              <Link to="/auth/provider-register" className="font-semibold text-primary hover:underline ml-1">
+                 Register here
+              </Link>
+            </p>
+          </div>
         </div>
-        
+
         {/* Footer */}
-        <div className="w-full py-6 px-8 border-t border-slate-200 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-4 bg-white">
-          <p className="text-xs text-slate-500">
-            © 2024 Federal Ministry of Health Nigeria. Authorized Personnel Only.
+        <div className="mt-auto w-full py-4 px-6 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-2 text-center md:text-left">
+          <p className="text-[10px] text-slate-400">
+            © 2026 FMOH Nigeria. Authorized Personnel Only.
           </p>
-          <div className="flex gap-4">
-            <span className="text-xs text-slate-400">v2.4.1 (Stable)</span>
-            <span className="flex items-center gap-1 text-xs text-green-600">
-              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-              System Operational
-            </span>
+          <div className="flex items-center gap-3">
+             <span className="text-[10px] text-slate-400">v2.4.1</span>
+             <span className="flex items-center gap-1 text-[10px] text-green-600 font-medium">
+               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+               System Online
+             </span>
           </div>
         </div>
       </div>

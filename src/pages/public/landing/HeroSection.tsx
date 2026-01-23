@@ -1,7 +1,9 @@
 import { Button } from '@/components/common/Button';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
+import { useNavigate } from 'react-router-dom';
 
 export const HeroSection = () => {
+  const navigate = useNavigate();
   return (
     <section className="relative pt-24 pb-8 lg:pt-28 lg:pb-10 overflow-hidden bg-white min-h-[90vh] flex items-center">
       {/* Background Elements */}
@@ -42,8 +44,8 @@ export const HeroSection = () => {
               <Button 
                 variant="primary" 
                 size="md"
-                onClick={() => window.location.href = '/auth/role-selection'}
-                className="rounded-xl shadow-lg hover:shadow-xl hover:shadow-primary/30 flex items-center justify-center gap-2 group"
+                onClick={() => navigate('/auth/role-selection')}
+                className="rounded-xl shadow-lg hover:shadow-xl hover:shadow-primary/30 flex items-center justify-center gap-2 group text-sm py-2 px-4"
               >
                 Create Health ID
                 <span className="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
@@ -52,7 +54,8 @@ export const HeroSection = () => {
               <Button 
                 variant="ghost" 
                 size="md"
-                className="bg-white/70 backdrop-blur-xl border border-white/20 text-gray-700 shadow-md hover:shadow-teal-500/10 rounded-xl flex items-center justify-center gap-2"
+                onClick={() => navigate('/auth/provider-login')}
+                className="bg-white/70 backdrop-blur-xl border border-white/20 text-gray-700 shadow-md hover:shadow-teal-500/10 rounded-xl flex items-center justify-center gap-2 text-sm py-2 px-4"
               >
                 Provider Access
                 <span className="material-symbols-outlined text-lg">admin_panel_settings</span>

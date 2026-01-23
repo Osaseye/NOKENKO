@@ -15,12 +15,12 @@ export const RoleSelectionPage = () => {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden font-display bg-background-light text-slate-900 p-6">
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden font-display bg-background-light text-slate-900 p-4">
       
       {/* Background Decor */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-        <div className="absolute top-[-20%] right-[-10%] w-[600px] h-[600px] bg-primary/5 rounded-full blur-[100px]"></div>
-        <div className="absolute bottom-[-20%] left-[-10%] w-[600px] h-[600px] bg-secondary/10 rounded-full blur-[100px]"></div>
+          <div className="absolute top-[-10%] right-[-5%] w-[360px] h-[360px] bg-primary/5 rounded-full blur-[80px]"></div>
+          <div className="absolute bottom-[-10%] left-[-5%] w-[320px] h-[320px] bg-secondary/10 rounded-full blur-[80px]"></div>
         <div 
            className="absolute inset-0 opacity-40"
            style={{
@@ -30,85 +30,74 @@ export const RoleSelectionPage = () => {
         ></div>
       </div>
 
-      <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center">
+      <div className="relative z-10 w-full max-w-3xl mx-auto flex flex-col items-center">
         {/* Header */}
-        <div className="mb-12 text-center">
+        <div className="mb-8 text-center">
           <Link to="/" className="inline-block mb-8 hover:opacity-80 transition-opacity">
             <div className="flex items-center gap-2 justify-center">
-              <div className="w-10 h-10 flex items-center justify-center bg-white rounded-xl shadow-sm border border-slate-100 p-1">
+              <div className="w-8 h-8 flex items-center justify-center bg-white rounded-lg shadow-sm border border-slate-100 p-1">
                 <img src="/icon.png" alt="Nokenko Icon" className="w-full h-full object-contain" />
               </div>
-              <span className="font-display font-bold text-2xl tracking-tight text-primary">
+              <span className="font-display font-bold text-xl tracking-tight text-primary">
                 Nokenko
               </span>
             </div>
           </Link>
           
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4 tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-3 tracking-tight">
             How will you use Nokenko?
           </h1>
-          <p className="text-slate-500 text-lg max-w-xl mx-auto">
+          <p className="text-slate-500 text-sm max-w-lg mx-auto">
             Select your account type to get started with the appropriate features and access levels.
           </p>
         </div>
 
         {/* Cards Grid */}
-        <div className="grid md:grid-cols-2 gap-6 w-full max-w-4xl">
+        <div className="grid md:grid-cols-2 gap-4 w-full max-w-2xl">
           
           {/* Patient Card */}
           <button 
             onClick={() => handleRoleSelect('patient')}
-            className="group relative flex flex-col items-start p-8 bg-white hover:bg-slate-50 border border-slate-200 hover:border-primary/50 rounded-3xl shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 text-left"
+            className="group relative flex flex-col items-start p-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm transition-all duration-200 text-left"
           >
-            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-primary flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-              <span className="material-symbols-outlined text-3xl">person</span>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-4 group-hover:scale-105 transition-transform duration-200">
+              <span className="material-symbols-outlined text-2xl">person</span>
             </div>
             
-            <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-primary transition-colors">
+            <h3 className="text-base font-semibold text-slate-900 mb-1 group-hover:text-primary transition-colors">
               Patient
             </h3>
-            <p className="text-slate-500 mb-6 leading-relaxed">
-              I want to manage my personal health records, view my digital twin, and access care services.
+            <p className="text-slate-500 text-sm mb-4 leading-snug">
+              Manage your health records, view your digital twin, and access services.
             </p>
             
-            <div className="mt-auto flex items-center text-sm font-bold text-primary opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-              Create Patient Account <span className="material-symbols-outlined text-sm ml-1">arrow_forward</span>
-            </div>
-            
             {/* Selection Ring */}
-            <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/10 rounded-3xl pointer-events-none"></div>
+            <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/10 rounded-2xl pointer-events-none"></div>
           </button>
 
           {/* Provider Card */}
           <button 
             onClick={() => handleRoleSelect('provider')}
-            className="group relative flex flex-col items-start p-8 bg-white hover:bg-slate-50 border border-slate-200 hover:border-secondary/50 rounded-3xl shadow-sm hover:shadow-xl hover:shadow-secondary/5 transition-all duration-300 text-left"
+            className="group relative flex flex-col items-start p-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm transition-all duration-200 text-left"
           >
-            <div className="w-14 h-14 rounded-2xl bg-teal-50 text-secondary flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-              <span className="material-symbols-outlined text-3xl">medical_services</span>
+            <div className="w-10 h-10 rounded-xl bg-teal-50 text-secondary flex items-center justify-center mb-4 group-hover:scale-105 transition-transform duration-200">
+              <span className="material-symbols-outlined text-2xl">medical_services</span>
             </div>
             
-            <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-secondary transition-colors">
+            <h3 className="text-base font-semibold text-slate-900 mb-1 group-hover:text-secondary transition-colors">
               Healthcare Provider
             </h3>
-            <p className="text-slate-500 mb-6 leading-relaxed">
-              I am a doctor, nurse, or specialist looking to access patient records and manage clinical workflows.
+            <p className="text-slate-500 text-sm mb-4 leading-snug">
+              Licensed practitioners accessing patient records and clinical workflows.
             </p>
-            
-            <div className="mt-auto flex items-center text-sm font-bold text-secondary opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-              Create Provider Account <span className="material-symbols-outlined text-sm ml-1">arrow_forward</span>
-            </div>
 
-            {/* Selection Ring */}
-            <div className="absolute inset-0 border-2 border-transparent group-hover:border-secondary/10 rounded-3xl pointer-events-none"></div>
+            <div className="absolute inset-0 border-2 border-transparent group-hover:border-secondary/10 rounded-2xl pointer-events-none"></div>
           </button>
 
         </div>
 
         {/* Footer Link */}
-        <div className="mt-12 text-center text-sm text-slate-500">
-          Already have an account? <Link to="/auth/login" className="text-primary font-semibold hover:underline">Sign in here</Link>
-        </div>
+        
       </div>
     </div>
   );

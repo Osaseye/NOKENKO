@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Logo } from '../common/Logo';
 import { Button } from '../common/Button';
+import { Link, useNavigate } from 'react-router-dom';
 
 export const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -28,11 +29,11 @@ export const Navbar = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-20 items-center">
           {/* Logo */}
-          <a href="#" className="flex-shrink-0 flex items-center gap-3 cursor-pointer group no-underline">
+          <Link to="/" className="flex-shrink-0 flex items-center gap-3 cursor-pointer group no-underline">
             <div className="relative w-10 h-10 flex items-center justify-center bg-white rounded-xl shadow-sm group-hover:shadow-md transition-shadow">
               <Logo className="h-8 w-8" />
             </div>
-          </a>
+          </Link>
 
           {/* Desktop Nav */}
           <div className="hidden md:flex space-x-1 items-center">
@@ -48,19 +49,19 @@ export const Navbar = () => {
             
             <div className="h-6 w-px bg-gray-200 mx-4"></div>
             
-            <Button variant="primary" className="rounded-full shadow-lg hover:shadow-primary/30 transform hover:-translate-y-0.5">
+            <Button variant="primary" onClick={() => navigate('/auth/role-selection')} className="rounded-full shadow-lg hover:shadow-primary/30 transform hover:-translate-y-0.5">
               Get Early Access
             </Button>
           </div>
 
           {/* Mobile Join Button (Replaces Hamburger) */}
           <div className="md:hidden flex items-center gap-4">
-            <a 
-              href="/auth/role-selection" 
+            <Link
+              to="/auth/role-selection"
               className="text-sm font-bold text-white bg-primary px-4 py-2 rounded-full shadow-lg hover:bg-primary-dark transition-colors"
             >
               Join Now
-            </a>
+            </Link>
           </div>
         </div>
       </div>
