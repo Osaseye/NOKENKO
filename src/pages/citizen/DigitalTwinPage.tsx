@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
+import { useNavigate } from 'react-router-dom';
 
 export const DigitalTwinPage = () => {
+    const navigate = useNavigate();
     const [twinView, setTwinView] = useState<'anterior' | 'posterior'>('anterior');
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
     
     // Mock data for highlighting
     // Mapping our health alerts to muscles
@@ -11,8 +15,54 @@ export const DigitalTwinPage = () => {
         { name: 'quadriceps', value: 1.5 },     // Joints example
     ];
 
+    const handleGenerateTwin = () => {
+        setIsGenerating(true);
+        // Simulate API call
+        setTimeout(() => {
+            setIsGenerating(false);
+            alert("Digital Twin successfully refreshed with latest vitals.");
+        }, 2000);
+    };
+
+    const handleExportQR = () => {
+        alert("QR Code generated! Ready for scanning by authorized providers.");
+    };
+
     return (
-        <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+        <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 relative">
+            {/* Simple History Modal */}
+            {showHistoryModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
+                    <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[80vh] overflow-y-auto">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+                            <h3 className="text-xl font-bold font-display text-slate-900">Clinical History</h3>
+                            <button onClick={() => setShowHistoryModal(false)} className="text-slate-400 hover:text-slate-600">
+                                <span className="material-symbols-outlined">close</span>
+                            </button>
+                        </div>
+                        <div className="p-6 space-y-4">
+                            {[1, 2, 3, 4, 5].map((_, i) => (
+                                <div key={i} className="flex gap-4 pb-4 border-b border-slate-50 last:border-0">
+                                    <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
+                                        <span className="material-symbols-outlined text-xl">history_edu</span>
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-slate-900">Full Checkup Report</p>
+                                        <p className="text-sm text-slate-500">Dr. Okafor • Gen. Hospital Lagos</p>
+                                        <p className="text-xs text-slate-400 mt-1">Oct {24 - i}, 2023</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="p-4 bg-slate-50 rounded-b-2xl border-t border-slate-100 flex justify-end">
+                            <button onClick={() => setShowHistoryModal(false)} className="px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-50">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="md:flex md:items-center md:justify-between mb-8 animate-in fade-in slide-in-from-top-4 duration-500">
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -26,25 +76,30 @@ export const DigitalTwinPage = () => {
                     <p className="text-sm text-slate-500">Last synced: October 24, 2023 at 09:42 AM • Version 3.4.1</p>
                 </div>
                 <div className="mt-4 flex md:mt-0 md:ml-4 gap-3">
-                    <button className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
+                    <button 
+                        onClick={handleExportQR}
+                        className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
+                    >
                         <span className="material-symbols-outlined text-lg mr-2">qr_code_2</span>
                         Export QR
                     </button>
-                    <button className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
-                        <span className="material-symbols-outlined text-lg mr-2">download</span>
-                        PDF Report
-                    </button>
-                    <button className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
-                        <span className="material-symbols-outlined text-lg mr-2">cached</span>
-                        Generate New Twin
+                    <button 
+                        onClick={handleGenerateTwin}
+                        disabled={isGenerating}
+                        className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                    >
+                        <span className={`material-symbols-outlined text-lg mr-2 ${isGenerating ? 'animate-spin' : ''}`}>
+                            {isGenerating ? 'sync' : 'cached'}
+                        </span>
+                        {isGenerating ? 'Generating...' : 'Generate New Twin'}
                     </button>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
                 {/* Visualizer Column */}
-                <div className="lg:col-span-1">
-                    <div className="bg-white shadow-sm rounded-2xl p-6 h-[600px] border border-slate-200 flex flex-col relative overflow-hidden">
+                <div className="xl:col-span-1 min-w-[300px]">
+                    <div className="bg-white shadow-sm rounded-2xl p-4 sm:p-6 h-[500px] sm:h-[600px] border border-slate-200 flex flex-col relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <span className="material-symbols-outlined text-9xl">accessibility_new</span>
                         </div>
@@ -101,7 +156,7 @@ export const DigitalTwinPage = () => {
                 </div>
 
                 {/* Metrics & History Column */}
-                <div className="lg:col-span-2 space-y-6">
+                <div className="xl:col-span-2 space-y-6">
                     {/* Vitals Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
@@ -166,7 +221,12 @@ export const DigitalTwinPage = () => {
                     <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden">
                         <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
                             <h3 className="text-lg font-semibold text-slate-900 font-display">Clinical Timeline</h3>
-                            <button className="text-sm text-primary hover:text-blue-700 font-medium transition-colors">View Full History</button>
+                            <button 
+                                onClick={() => setShowHistoryModal(true)}
+                                className="text-sm text-primary hover:text-blue-700 font-medium transition-colors"
+                            >
+                                View Full History
+                            </button>
                         </div>
                         <ul className="divide-y divide-slate-100">
                             {[
@@ -216,8 +276,12 @@ export const DigitalTwinPage = () => {
                                 </div>
                             </div>
                             <div className="hidden sm:block">
-                                <button className="bg-white text-blue-900 hover:bg-blue-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:scale-105 active:scale-95">
-                                    Configure Model
+                                <button 
+                                    onClick={() => navigate('/records')}
+                                    className="bg-white text-blue-900 hover:bg-blue-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
+                                >
+                                    <span className="material-symbols-outlined text-lg">history</span>
+                                    Previous Versions
                                 </button>
                             </div>
                         </div>

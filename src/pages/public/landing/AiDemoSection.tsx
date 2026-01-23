@@ -38,7 +38,7 @@ export const AiDemoSection = () => {
     ];
 
     useEffect(() => {
-        let timeouts: NodeJS.Timeout[] = [];
+        let timeouts: ReturnType<typeof setTimeout>[] = [];
         
         // Reset animation sequence
         const runAnimation = () => {

@@ -1,6 +1,17 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 
 export const DashboardPage = () => {
+  const [twinGender, setTwinGender] = useState<'male' | 'female'>('male');
+
+  // Toggle Twin Gender animation
+  useEffect(() => {
+    const interval = setInterval(() => {
+        setTwinGender(prev => prev === 'male' ? 'female' : 'male');
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div className="flex-1 min-h-full">
       {/* Header Section */}
@@ -70,25 +81,25 @@ export const DashboardPage = () => {
             </div>
 
             {/* Twin Animation Visualization */}
-            <div className="flex items-center justify-center md:justify-end min-h-[160px]">
-              <div className="relative w-40 h-40">
-                {/* Rotating Rings */}
-                <div className="absolute inset-0 border-4 border-primary/10 rounded-full animate-[spin_10s_linear_infinite]"></div>
-                <div className="absolute inset-4 border-4 border-dashed border-secondary/30 rounded-full animate-[spin_15s_linear_infinite_reverse]"></div>
-                
-                {/* Center Icon */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-6xl text-primary/80">fingerprint</span>
-                </div>
-
-                {/* Floating Status Dots */}
-                <div className="absolute top-2 right-6 bg-white shadow-md p-1.5 rounded-lg border border-slate-100 animate-bounce" style={{ animationDuration: '3s' }}>
-                  <span className="block w-2 h-2 bg-green-500 rounded-full"></span>
-                </div>
-                <div className="absolute bottom-4 left-4 bg-white shadow-md p-1.5 rounded-lg border border-slate-100 animate-bounce" style={{ animationDelay: '1s', animationDuration: '4s' }}>
-                  <span className="block w-2 h-2 bg-blue-500 rounded-full"></span>
-                </div>
-              </div>
+            <div className="flex items-center justify-center md:justify-end min-h-[300px] md:w-64">
+               <div className="relative w-full h-full flex items-center justify-center scale-90 origin-right transition-all duration-1000">
+                  <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent z-10 opacity-50"></div>
+                  <DigitalTwin 
+                      type="anterior" 
+                      gender={twinGender} 
+                      height={320}
+                      highlightedMuscles={[
+                        { name: 'chest', value: 1 }, 
+                        { name: 'abs', value: 2 },
+                        { name: 'quadriceps', value: 1 }
+                      ]}
+                  />
+                  
+                  {/* Floating Status Dots Overlay */}
+                  <div className="absolute top-10 right-0 bg-white shadow-md p-1.5 rounded-lg border border-slate-100 animate-bounce z-20" style={{ animationDuration: '3s' }}>
+                    <span className="block w-2 h-2 bg-green-500 rounded-full"></span>
+                  </div>
+               </div>
             </div>
           </div>
         </div>

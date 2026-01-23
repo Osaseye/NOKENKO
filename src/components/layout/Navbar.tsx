@@ -4,6 +4,7 @@ import { Button } from '../common/Button';
 import { Link, useNavigate } from 'react-router-dom';
 
 export const Navbar = () => {
+  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {

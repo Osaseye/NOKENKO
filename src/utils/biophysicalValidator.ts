@@ -87,32 +87,32 @@ export class BiophysicalValidator {
     const allErrors: string[] = [];
 
     if (data.heartRate !== undefined) {
-      const result = this.validateHeartRate(data.heartRate);
+      const result = this.validateHeartRate(data.heartRate as number);
       allErrors.push(...result.errors);
     }
 
     if (data.bodyTemperature !== undefined) {
-      const result = this.validateBodyTemperature(data.bodyTemperature);
+      const result = this.validateBodyTemperature(data.bodyTemperature as number);
       allErrors.push(...result.errors);
     }
 
     if (data.oxygenSaturation !== undefined) {
-      const result = this.validateOxygenSaturation(data.oxygenSaturation);
+      const result = this.validateOxygenSaturation(data.oxygenSaturation as number);
       allErrors.push(...result.errors);
     }
 
     if (data.bloodPressureSystolic !== undefined && data.bloodPressureDiastolic !== undefined) {
-      const result = this.validateBloodPressure(data.bloodPressureSystolic, data.bloodPressureDiastolic);
+      const result = this.validateBloodPressure(data.bloodPressureSystolic as number, data.bloodPressureDiastolic as number);
       allErrors.push(...result.errors);
     }
 
     if (data.bloodGlucose !== undefined) {
-      const result = this.validateBloodGlucose(data.bloodGlucose);
+      const result = this.validateBloodGlucose(data.bloodGlucose as number);
       allErrors.push(...result.errors);
     }
 
     if (data.respiratoryRate !== undefined) {
-      const result = this.validateRespiratoryRate(data.respiratoryRate);
+      const result = this.validateRespiratoryRate(data.respiratoryRate as number);
       allErrors.push(...result.errors);
     }
 

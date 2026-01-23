@@ -1,9 +1,20 @@
 import { Button } from '@/components/common/Button';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 
 export const HeroSection = () => {
   const navigate = useNavigate();
+  const [twinGender, setTwinGender] = useState<'male' | 'female'>('male');
+  
+  // Toggle Twin Gender animation
+  useEffect(() => {
+    const interval = setInterval(() => {
+        setTwinGender(prev => prev === 'male' ? 'female' : 'male');
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <section className="relative pt-24 pb-8 lg:pt-28 lg:pb-10 overflow-hidden bg-white min-h-[90vh] flex items-center">
       {/* Background Elements */}
@@ -103,7 +114,11 @@ export const HeroSection = () => {
 
               {/* The New Anatomical Twin */}
               <div className="relative z-10 mt-6">
-                 <DigitalTwin height={320} interactive={true} />
+                 <DigitalTwin 
+                    height={320} 
+                    gender={twinGender}
+                    highlightedMuscles={[{ name: 'chest', value: 1 }]}
+                 />
               </div>
 
               {/* Bottom Metrics */}

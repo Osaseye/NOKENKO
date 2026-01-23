@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Logo } from '@/components/common/Logo';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+// import { Logo } from '@/components/common/Logo';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 export const LoginPage = () => {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');

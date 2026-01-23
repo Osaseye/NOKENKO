@@ -121,7 +121,7 @@ export const ConsentStep = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </div>  
             </main>
         </div>
     );

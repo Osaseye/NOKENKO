@@ -1,7 +1,7 @@
 // API service for AI explanations
 
-const AI_API_ENDPOINT = import.meta.env.VITE_AI_API_ENDPOINT || '/api/ai';
-const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '';
+// const AI_API_ENDPOINT = import.meta.env.VITE_AI_API_ENDPOINT || '/api/ai';
+// const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '';
 
 export interface AIExplanationRequest {
   recordId: string;
