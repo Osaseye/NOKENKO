@@ -16,6 +16,14 @@ import { HealthRecordsPage } from '@/pages/citizen/HealthRecordsPage';
 import { DigitalTwinPage } from '@/pages/citizen/DigitalTwinPage';
 import { VitalsUploadPage } from '@/pages/citizen/VitalsUploadPage';
 
+import { TwinHistoryPage } from '@/pages/citizen/TwinHistoryPage';
+import { TwinComparisonPage } from '@/pages/citizen/TwinComparisonPage';
+import { AiAssistantPage } from '@/pages/citizen/AiAssistantPage';
+import { SettingsPage } from '@/pages/citizen/SettingsPage';
+import { SupportPage } from '@/pages/citizen/SupportPage';
+import { AuditTrailPage } from '@/pages/citizen/AuditTrailPage';
+import { DraggableAiIcon } from '@/components/common/DraggableAiIcon';
+
 function App() {
   return (
     <Router>
@@ -36,11 +44,17 @@ function App() {
           <Route path="/onboarding/success" element={<OnboardingSuccess />} />
 
           {/* Citizen Dashboard Routes */}
-          <Route element={<DashboardLayout />}>
+          <Route element={<><DashboardLayout /><DraggableAiIcon /></>}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/twin" element={<DigitalTwinPage />} />
+            <Route path="/twin/history" element={<TwinHistoryPage />} />
+            <Route path="/twin/compare" element={<TwinComparisonPage />} />
             <Route path="/records" element={<HealthRecordsPage />} />
             <Route path="/vitals" element={<VitalsUploadPage />} />
+            <Route path="/ai-assistant" element={<AiAssistantPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/support" element={<SupportPage />} />
+            <Route path="/audit-logs" element={<AuditTrailPage />} />
           </Route>
         </Routes>
       </AuthProvider>

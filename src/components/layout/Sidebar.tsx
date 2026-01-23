@@ -11,8 +11,8 @@ export const Sidebar = () => {
         { icon: 'monitor_heart', label: 'Upload Vitals', path: '/vitals' },
         { icon: 'folder_shared', label: 'Health Records', path: '/records' },
         { icon: 'accessibility_new', label: 'Digital Twin', path: '/twin' },
-        { icon: 'calendar_month', label: 'Appointments', path: '/appointments' },
-        { icon: 'medication', label: 'Prescriptions', path: '/prescriptions' },
+        { icon: 'settings', label: 'Settings', path: '/settings' },
+        { icon: 'help', label: 'Help & Support', path: '/support' }
     ];
 
     return (

@@ -20,12 +20,12 @@ export const DigitalTwinPage = () => {
         // Simulate API call
         setTimeout(() => {
             setIsGenerating(false);
-            alert("Digital Twin successfully refreshed with latest vitals.");
+            // Alert removed as requested
         }, 2000);
     };
 
     const handleExportQR = () => {
-        alert("QR Code generated! Ready for scanning by authorized providers.");
+        // Alert removed as requested
     };
 
     return (
@@ -277,7 +277,7 @@ export const DigitalTwinPage = () => {
                             </div>
                             <div className="hidden sm:block">
                                 <button 
-                                    onClick={() => navigate('/records')}
+                                    onClick={() => navigate('/twin/history')}
                                     className="bg-white text-blue-900 hover:bg-blue-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
                                 >
                                     <span className="material-symbols-outlined text-lg">history</span>

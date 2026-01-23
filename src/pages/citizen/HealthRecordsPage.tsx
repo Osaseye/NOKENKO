@@ -124,10 +124,12 @@ const MOCK_PRESCRIPTIONS: Prescription[] = [
 export const HealthRecordsPage = () => {
     const [activeTab, setActiveTab] = useState<'clinical' | 'personal' | 'prescriptions'>('clinical');
     const [selectedRecord, setSelectedRecord] = useState<ClinicalRecord | null>(null);
+    const [selectedLog, setSelectedLog] = useState<PersonalLog | null>(null);
     const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
     
     // Modal State
     const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const [isLogOpen, setIsLogOpen] = useState(false);
     const [isPrescriptionOpen, setIsPrescriptionOpen] = useState(false);
     
     // New Log State
