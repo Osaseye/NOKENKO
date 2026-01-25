@@ -207,6 +207,28 @@ export const SettingsPage = () => {
                     </div>
                 </section>
 
+                {/* Help & Support Card (Added for Visibility) */}
+                <section className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+                        <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                            <span className="material-symbols-outlined text-primary">help</span>
+                            Help & Support
+                        </h3>
+                    </div>
+                    <div className="p-6 flex flex-col sm:flex-row gap-4 justify-between items-center text-center sm:text-left">
+                        <div>
+                             <h4 className="font-bold text-slate-900">Need Guidance?</h4>
+                             <p className="text-sm text-slate-500 mt-1">Visit our support center for FAQs and contact options.</p>
+                        </div>
+                        <button 
+                            onClick={() => navigate('/support')}
+                            className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-6 rounded-lg transition-colors w-full sm:w-auto"
+                        >
+                            Visit Support Center
+                        </button>
+                    </div>
+                </section>
+
                 {/* Device Management & Security */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* Active Devices */}

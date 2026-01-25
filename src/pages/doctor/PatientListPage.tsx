@@ -25,7 +25,7 @@ export const PatientListPage = () => {
     const displayedRecords = showAllHistory ? [...MOCK_RECENT_RECORDS, ...extraRecords] : MOCK_RECENT_RECORDS;
 
     return (
-        <div className="flex-1 min-h-full flex flex-col items-center p-6">
+        <div className="flex-1 min-h-full flex flex-col items-center p-4 md:p-6 pb-24 md:pb-6">
             <div className="w-full max-w-5xl flex flex-col items-center">
                 {/* Headline */}
                 <h1 className="text-slate-900 tracking-tight text-3xl font-bold leading-tight text-center pb-2 pt-6">
@@ -169,10 +169,11 @@ export const PatientListPage = () => {
                         </button>
                     </div>
                     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                        <table className="w-full text-left border-collapse">
-                            <thead className="bg-slate-50">
-                                <tr>
-                                    <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Patient Name</th>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse whitespace-nowrap">
+                                <thead className="bg-slate-50">
+                                    <tr>
+                                        <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Patient Name</th>
                                     <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Patient ID</th>
                                     <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Consent Status</th>
                                     <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Last Accessed</th>
@@ -206,6 +207,7 @@ export const PatientListPage = () => {
                                 ))}
                             </tbody>
                         </table>
+                        </div>
                     </div>
                 </div>
 

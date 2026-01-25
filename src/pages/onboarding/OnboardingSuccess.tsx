@@ -10,7 +10,7 @@ export const OnboardingSuccess = () => {
   useEffect(() => {
     // Longer timeout to enjoy the success state
     const timer = setTimeout(() => {
-      navigate('/citizen/dashboard');
+      navigate('/dashboard');
     }, 5000);
     return () => clearTimeout(timer);
   }, [navigate]);

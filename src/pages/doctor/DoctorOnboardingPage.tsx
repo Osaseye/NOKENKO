@@ -47,8 +47,8 @@ export const DoctorOnboardingPage = () => {
                 <button className="text-sm text-slate-500 hover:text-primary">Help & Support</button>
             </header>
 
-            <div className="flex-1 flex flex-col items-center justify-center p-6">
-                <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div className="flex-1 flex flex-col items-center justify-center p-4 md:p-6">
+                <div className="w-full max-w-2xl bg-white rounded-xl md:rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     {/* Progress Bar */}
                     <div className="h-2 bg-slate-100 w-full">
                         <div 

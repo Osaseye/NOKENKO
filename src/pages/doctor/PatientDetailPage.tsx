@@ -19,7 +19,7 @@ export const PatientDetailPage = () => {
         <div className="flex-1 bg-[#f6f7f8] min-h-full font-display text-[#0e171b]">
             <div className="max-w-[1440px] mx-auto flex flex-col min-h-[calc(100vh-64px)]">
                 {/* Breadcrumbs & Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-8 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 md:px-8 py-4">
                     <div className="flex items-center gap-2">
                         <Link to="/doctor/patients" className="text-[#4e7f97] text-sm font-medium hover:text-primary">Patients</Link>
                         <span className="text-[#4e7f97] text-sm font-medium">/</span>
@@ -31,20 +31,22 @@ export const PatientDetailPage = () => {
                             className="flex min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-9 px-4 bg-primary text-white text-xs font-bold tracking-wide hover:bg-primary/90 transition-opacity"
                         >
                             <span className="material-symbols-outlined text-sm mr-2">edit</span>
-                            <span>New Consultation</span>
+                            <span className="hidden sm:inline">New Consultation</span>
+                            <span className="sm:hidden">Add</span>
                         </Link>
                         <button 
                             onClick={() => setShowExportModal(true)}
                             className="flex min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-9 px-4 bg-[#e7eff3] text-[#0e171b] text-xs font-bold hover:bg-slate-200 transition-colors"
                         >
                             <span className="material-symbols-outlined text-sm mr-2">download</span>
-                            <span>Export Records</span>
+                            <span className="hidden sm:inline">Export Records</span>
+                            <span className="sm:hidden">Export</span>
                         </button>
                     </div>
                 </div>
 
                 {/* Patient Header Section */}
-                <div className="px-6 md:px-8 pb-6">
+                <div className="px-4 md:px-8 pb-6">
                     <div className="bg-white rounded-xl p-6 shadow-sm border border-[#e7eff3] flex flex-col @container">
                         <div className="flex w-full flex-col gap-6 md:flex-row md:justify-between items-start">
                             <div className="flex gap-6">
