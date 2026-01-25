@@ -23,6 +23,12 @@ import { SettingsPage } from '@/pages/citizen/SettingsPage';
 import { SupportPage } from '@/pages/citizen/SupportPage';
 import { AuditTrailPage } from '@/pages/citizen/AuditTrailPage';
 import { DraggableAiIcon } from '@/components/common/DraggableAiIcon';
+import { DoctorOnboardingPage } from '@/pages/doctor/DoctorOnboardingPage';
+import { DoctorLayout } from '@/components/layout/DoctorLayout';
+import { DoctorDashboardPage } from '@/pages/doctor/DoctorDashboardPage';
+import { PatientListPage } from '@/pages/doctor/PatientListPage';
+import { PatientDetailPage } from '@/pages/doctor/PatientDetailPage';
+import { NewClinicalRecordPage } from '@/pages/doctor/NewClinicalRecordPage';
 
 function App() {
   return (
@@ -36,6 +42,15 @@ function App() {
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/auth/join" element={<LoginPage />} />
           
+          {/* Doctor Routes */}
+          <Route path="/doctor/onboarding" element={<DoctorOnboardingPage />} />
+          <Route element={<DoctorLayout />}>
+             <Route path="/doctor/dashboard" element={<DoctorDashboardPage />} />
+             <Route path="/doctor/patients" element={<PatientListPage />} />
+             <Route path="/doctor/patients/:id" element={<PatientDetailPage />} />
+             <Route path="/doctor/patients/:id/new-record" element={<NewClinicalRecordPage />} />
+          </Route>
+
           {/* Onboarding Routes */}
           <Route path="/onboarding/identity" element={<IdentityStep />} />
           <Route path="/onboarding/health-profile" element={<HealthProfileStep />} />

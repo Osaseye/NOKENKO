@@ -9,10 +9,6 @@ export const DraggableAiIcon = () => {
     const dragRef = useRef<HTMLDivElement>(null);
     const offsetRef = useRef({ x: 0, y: 0 });
 
-    if (location.pathname === '/ai-assistant') {
-        return null;
-    }
-
     const handleMouseDown = (e: React.MouseEvent) => {
         setIsDragging(true);
         if (dragRef.current) {
@@ -72,6 +68,10 @@ export const DraggableAiIcon = () => {
              navigate('/ai-assistant');
         }
     };
+
+    if (location.pathname === '/ai-assistant') {
+        return null;
+    }
 
     return (
         <div 

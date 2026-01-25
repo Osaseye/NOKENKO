@@ -1,7 +1,51 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 export const ProviderRegisterPage = () => {
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    licenseNumber: '',
+    email: '',
+    facility: '',
+    password: ''
+  });
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+    if (error) setError('');
+  };
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validation
+    const { firstName, lastName, licenseNumber, email, facility, password } = formData;
+    if (!firstName || !lastName || !licenseNumber || !email || !facility || !password) {
+      setError('All fields are required.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    // Simulate API Call
+    setTimeout(() => {
+        setIsLoading(false);
+        navigate('/doctor/onboarding');
+    }, 1500);
+  };
+
   return (
     <div className="relative h-screen w-full flex flex-col lg:flex-row overflow-hidden font-display bg-background-light text-slate-900 antialiased selection:bg-primary selection:text-white">
       {/* Left Split: Branding Panel */}
@@ -81,12 +125,24 @@ export const ProviderRegisterPage = () => {
           </div>
           
           {/* Main Form */}
-          <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+          <form className="flex flex-col gap-4" onSubmit={handleRegister}>
+            
+            {/* Error Message */}
+            {error && (
+              <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg border border-red-100 flex items-start gap-2 animate-in fade-in slide-in-from-top-1">
+                <span className="material-symbols-outlined text-[18px] mt-0.5">error</span>
+                <span>{error}</span>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               {/* First Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-700 ml-1">First Name</label>
                 <input 
+                  name="firstName"
+                  value={formData.firstName}
+                  onChange={handleInputChange}
                   className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
                   placeholder="e.g. Adebayo" 
                   type="text"
@@ -96,6 +152,9 @@ export const ProviderRegisterPage = () => {
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-700 ml-1">Last Name</label>
                 <input 
+                  name="lastName"
+                  value={formData.lastName}
+                  onChange={handleInputChange}
                   className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
                   placeholder="e.g. Ogunlesi" 
                   type="text"
@@ -111,6 +170,9 @@ export const ProviderRegisterPage = () => {
                   <span className="material-symbols-outlined text-slate-400 text-[20px]">id_card</span>
                 </div>
                 <input 
+                  name="licenseNumber"
+                  value={formData.licenseNumber}
+                  onChange={handleInputChange}
                   className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
                   placeholder="MDCN Number" 
                   type="text"
@@ -126,6 +188,9 @@ export const ProviderRegisterPage = () => {
                   <span className="material-symbols-outlined text-slate-400 text-[20px]">mail</span>
                 </div>
                 <input 
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
                   className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
                   placeholder="dr.adebayo@hospital.com" 
                   type="email"
@@ -138,11 +203,14 @@ export const ProviderRegisterPage = () => {
               <label className="text-sm font-semibold text-slate-700 ml-1">Facility</label>
               <div className="relative">
                 <select 
+                  name="facility"
+                  value={formData.facility}
+                  onChange={handleInputChange}
                   className="w-full h-10 appearance-none rounded-lg border border-slate-200 bg-slate-50 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all sm:text-sm pl-4 pr-10"
-                  defaultValue=""
                 >
                   <option disabled value="">Search facility...</option>
                   <option value="LUTH">Lagos University Teaching Hospital</option>
+                  <option value="NHA">National Hospital Abuja</option>
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
                   <span className="material-symbols-outlined text-[20px]">domain</span>
@@ -158,6 +226,9 @@ export const ProviderRegisterPage = () => {
                   <span className="material-symbols-outlined text-slate-400 text-[20px]">lock</span>
                 </div>
                 <input 
+                  name="password"
+                  value={formData.password}
+                  onChange={handleInputChange}
                   className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 pl-10 pr-10 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
                   placeholder="Minimum 8 characters" 
                   type="password"
@@ -167,11 +238,18 @@ export const ProviderRegisterPage = () => {
             
             {/* Submit Button */}
             <button 
-              className="w-full h-10 mt-2 bg-primary hover:bg-blue-800 text-white font-semibold rounded-lg shadow transition-all transform active:scale-[0.99] flex items-center justify-center gap-2 text-sm" 
+              className="w-full h-10 mt-2 bg-primary hover:bg-blue-800 text-white font-semibold rounded-lg shadow transition-all transform active:scale-[0.99] flex items-center justify-center gap-2 text-sm disabled:opacity-70 disabled:cursor-not-allowed" 
               type="submit"
+              disabled={isLoading}
             >
-              <span className="material-symbols-outlined text-[18px]">person_add</span>
-              Register Practitioner
+              {isLoading ? (
+                 <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-[18px]">person_add</span>
+                  Register Practitioner
+                </>
+              )}
             </button>
           </form>
           
