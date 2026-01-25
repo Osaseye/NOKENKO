@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const PatientDetailPage = () => {
     const { id } = useParams();
-    const [sidebarView, setSidebarView] = useState<'overview' | 'history' | 'analytics' | 'prescriptions'>('overview');
+    const navigate = useNavigate();
+    const [sidebarView, setSidebarView] = useState<'overview' | 'history' | 'analytics' | 'prescriptions' | 'twin-timeline'>('overview');
     const [activeTab, setActiveTab] = useState<'clinical' | 'personal'>('clinical');
+    const [selectedTimelineId, setSelectedTimelineId] = useState<number | null>(null);
     const [showExportModal, setShowExportModal] = useState(false);
     const [showTwinModal, setShowTwinModal] = useState(false);
 
@@ -107,13 +109,20 @@ export const PatientDetailPage = () => {
                                     Last synced: Today, 08:42 AM
                                 </div>
                             </div>
-                            <div className="p-4 flex flex-col gap-1">
+                            <div className="p-4 flex flex-col gap-2">
                                 <button 
                                     onClick={() => setShowTwinModal(true)}
                                     className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-primary/5 text-primary text-sm font-bold hover:bg-primary/10 transition-colors"
                                 >
                                     <span>Open in Full</span>
                                     <span className="material-symbols-outlined text-[18px]">open_in_full</span>
+                                </button>
+                                <button 
+                                    onClick={() => setSidebarView('twin-timeline')}
+                                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-50 text-indigo-600 text-sm font-bold hover:bg-indigo-100 transition-colors"
+                                >
+                                    <span>Compare History</span>
+                                    <span className="material-symbols-outlined text-[18px]">history_toggle_off</span>
                                 </button>
                             </div>
                         </div>
@@ -128,6 +137,17 @@ export const PatientDetailPage = () => {
                             >
                                 <span className="material-symbols-outlined text-[22px]">dashboard</span>
                                 <p className="text-sm font-bold">Overview</p>
+                            </div>
+                            <div 
+                                onClick={() => setSidebarView('twin-timeline')}
+                                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors cursor-pointer ${
+                                    sidebarView === 'twin-timeline' 
+                                    ? 'bg-primary text-white shadow-md shadow-primary/20' 
+                                    : 'text-[#0e171b] hover:bg-[#e7eff3]'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined text-[22px]">accessibility_new</span>
+                                <p className="text-sm font-medium">Twin Timeline</p>
                             </div>
                             <div 
                                 onClick={() => setSidebarView('history')}
@@ -302,6 +322,99 @@ export const PatientDetailPage = () => {
                                     </motion.div>
                                 )}
 
+
+                                {sidebarView === 'twin-timeline' && (
+                                    <motion.div 
+                                        key="twin-timeline"
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        exit={{ opacity: 0 }}
+                                        className="h-full flex flex-col"
+                                    >
+                                        <div className="flex items-center justify-between mb-6 sticky top-0 bg-white z-10 py-2">
+                                            <h3 className="text-lg font-bold text-slate-900">Digital Twin Evolution</h3>
+                                            <div className="flex bg-slate-100 p-1 rounded-lg">
+                                                <button className="px-3 py-1 bg-white shadow-sm text-xs font-bold rounded-md text-slate-900">List View</button>
+                                                <button className="px-3 py-1 text-xs font-bold rounded-md text-slate-500 hover:text-slate-900">Graph View</button>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-col lg:flex-row gap-6 h-full overflow-hidden">
+                                            {/* Timeline List */}
+                                            <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                                                {[
+                                                    { id: 1, date: 'Today, 10:42 AM', title: 'Current State', desc: 'Elevated BP noted. Stage 1 Hypertension markers active.', status: 'critical' },
+                                                    { id: 2, date: 'Oct 12, 2023', title: 'Routine Checkup', desc: 'All vitals within normal range. Slight dehydration detected.', status: 'good' },
+                                                    { id: 3, date: 'Aug 05, 2023', title: 'Post-Recovery Scan', desc: 'Inflammation in right quadriceps reduced by 85%.', status: 'warning' },
+                                                    { id: 4, date: 'Jul 22, 2023', title: 'Sports Injury Report', desc: 'Acute trauma to right leg muscles. Mobility reduced.', status: 'critical' },
+                                                ].map((event, idx) => (
+                                                    <div 
+                                                        key={event.id}
+                                                        onClick={() => setSelectedTimelineId(event.id)}
+                                                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                                                            selectedTimelineId === event.id || (selectedTimelineId === null && idx === 0)
+                                                            ? 'bg-blue-50 border-blue-200 ring-1 ring-blue-200'
+                                                            : 'bg-white border-slate-100 hover:border-slate-300'
+                                                        }`}
+                                                    >
+                                                        <div className="flex justify-between items-start mb-2">
+                                                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{event.date}</span>
+                                                            <span className={`w-2 h-2 rounded-full ${
+                                                                event.status === 'critical' ? 'bg-red-500' : 
+                                                                event.status === 'warning' ? 'bg-amber-400' : 'bg-green-500'
+                                                            }`}></span>
+                                                        </div>
+                                                        <h4 className="font-bold text-slate-900 mb-1">{event.title}</h4>
+                                                        <p className="text-xs text-slate-500 leading-relaxed">{event.desc}</p>
+                                                    </div>
+                                                ))}
+                                                
+                                                <div className="flex items-center justify-center py-4">
+                                                    <div className="h-8 w-[1px] bg-slate-200"></div>
+                                                </div>
+                                                
+                                                <div className="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-center gap-2 opacity-60">
+                                                    <span className="material-symbols-outlined text-slate-400">history</span>
+                                                    <p className="text-xs font-bold text-slate-500">End of Digital History (Jan 2023)</p>
+                                                </div>
+                                            </div>
+
+                                            {/* Preview Panel - Only visible on larger screens within this tab */}
+                                            <div className="hidden lg:flex w-1/2 bg-slate-900 rounded-xl overflow-hidden relative flex-col items-center justify-center p-6 text-white">
+                                                <div className="absolute top-4 left-4 z-10">
+                                                    <h5 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Snapshot Preview</h5>
+                                                    <p className="font-bold text-lg">
+                                                        {selectedTimelineId === 3 || selectedTimelineId === 4 ? 'Muscular Integrity View' : 'Cardiovascular View'}
+                                                    </p>
+                                                </div>
+                                                
+                                                <div className="relative z-0 scale-90">
+                                                   <DigitalTwin 
+                                                        type="anterior" 
+                                                        gender="male" 
+                                                        height={400}
+                                                        highlightedMuscles={
+                                                            selectedTimelineId === 4 ? [{ name: 'quadriceps_right', value: 0.9 }, { name: 'calves', value: 0.4 }] :
+                                                            selectedTimelineId === 3 ? [{ name: 'quadriceps_right', value: 0.3 }] :
+                                                            selectedTimelineId === 2 ? [] :
+                                                            [{ name: 'chest', value: 0.8 }] // Default (Today)
+                                                        }
+                                                    />
+                                                </div>
+
+                                                <div className="absolute bottom-0 left-0 right-0 bg-white/10 backdrop-blur-md p-4 border-t border-white/10">
+                                                    <div className="flex justify-between items-center text-xs">
+                                                        <span className="text-slate-300">Recorded by: <span className="text-white font-bold">Dr. Sarah Jenkin</span></span>
+                                                        <button className="flex items-center gap-1 text-primary hover:text-white transition-colors font-bold">
+                                                            Full Diagnostics <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
+
                                 {sidebarView === 'history' && (
                                     <motion.div 
                                         key="history"
@@ -313,13 +426,17 @@ export const PatientDetailPage = () => {
                                         <h3 className="text-lg font-bold text-slate-900 mb-4 sticky top-0 bg-white z-10 py-2">Full Medical History (Timeline)</h3>
                                         <div className="space-y-4">
                                             {[1,2,3,4,5,6].map((i) => (
-                                                <div key={i} className="flex gap-4 p-4 border border-slate-100 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">
+                                                <div 
+                                                    key={i} 
+                                                    onClick={() => navigate(`/doctor/patients/${id}/history/${100 + i}`)}
+                                                    className="flex gap-4 p-4 border border-slate-100 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer group"
+                                                >
                                                     <div className="text-sm font-bold text-slate-400 w-24 flex-shrink-0">Jan {10 + i}, 2023</div>
                                                     <div className="flex-1">
-                                                        <p className="font-bold text-slate-800">Routine Checkup {i}</p>
+                                                        <p className="font-bold text-slate-800 group-hover:text-primary transition-colors">Routine Checkup {i}</p>
                                                         <p className="text-xs text-slate-500">General Clinic • Dr. Smith</p>
                                                     </div>
-                                                    <button className="text-primary text-xs font-bold">View</button>
+                                                    <button className="text-primary text-xs font-bold bg-primary/5 px-3 py-1.5 rounded-md group-hover:bg-primary group-hover:text-white transition-all">View Record</button>
                                                 </div>
                                             ))}
                                         </div>

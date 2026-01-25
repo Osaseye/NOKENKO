@@ -9,9 +9,8 @@ export const DoctorSidebar = () => {
     const navItems = [
         { icon: 'grid_view', label: 'Dashboard', path: '/doctor/dashboard' },
         { icon: 'groups', label: 'My Patients', path: '/doctor/patients' },
-        { icon: 'calendar_month', label: 'Schedule', path: '/doctor/schedule' },
-        { icon: 'chat', label: 'Messages', path: '/doctor/messages' },
-        { icon: 'lab_research', label: 'Lab Requests', path: '/doctor/labs' },
+        { icon: 'verified_user', label: 'Audit Log', path: '/doctor/audit-log' },
+        { icon: 'settings', label: 'Settings', path: '/doctor/settings' },
     ];
 
     return (

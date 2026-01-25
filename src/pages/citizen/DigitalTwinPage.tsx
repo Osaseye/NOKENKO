@@ -25,7 +25,7 @@ export const DigitalTwinPage = () => {
     };
 
     const handleExportQR = () => {
-        // Alert removed as requested
+        navigate('/twin/share');
     };
 
     return (

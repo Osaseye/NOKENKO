@@ -55,6 +55,10 @@ export const DashboardLayout = () => {
                                     <span className="material-symbols-outlined">accessibility_new</span>
                                     Digital Twin
                                 </a>
+                                <a href="/emergency-profile" className="flex items-center gap-3 px-4 py-3 text-red-600 bg-red-50 hover:bg-red-100 rounded-xl font-bold mt-2">
+                                    <span className="material-symbols-outlined">emergency_home</span>
+                                    Emergency ICE
+                                </a>
                              </nav>
                         </div>
                     </div>

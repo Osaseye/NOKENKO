@@ -29,6 +29,12 @@ import { DoctorDashboardPage } from '@/pages/doctor/DoctorDashboardPage';
 import { PatientListPage } from '@/pages/doctor/PatientListPage';
 import { PatientDetailPage } from '@/pages/doctor/PatientDetailPage';
 import { NewClinicalRecordPage } from '@/pages/doctor/NewClinicalRecordPage';
+import { RecordSuccessPage } from '@/pages/doctor/RecordSuccessPage';
+import { RecordDetailPage } from '@/pages/doctor/RecordDetailPage';
+import { DoctorAuditLogPage } from '@/pages/doctor/DoctorAuditLogPage';
+import { DoctorSettingsPage } from '@/pages/doctor/DoctorSettingsPage';
+import { EmergencyProfilePage } from '@/pages/citizen/EmergencyProfilePage';
+import { QrScanPage } from '@/pages/citizen/QrScanPage';
 
 function App() {
   return (
@@ -49,6 +55,10 @@ function App() {
              <Route path="/doctor/patients" element={<PatientListPage />} />
              <Route path="/doctor/patients/:id" element={<PatientDetailPage />} />
              <Route path="/doctor/patients/:id/new-record" element={<NewClinicalRecordPage />} />
+             <Route path="/doctor/patients/:id/record-success" element={<RecordSuccessPage />} />
+             <Route path="/doctor/patients/:id/history/:recordId" element={<RecordDetailPage />} />
+             <Route path="/doctor/audit-log" element={<DoctorAuditLogPage />} />
+             <Route path="/doctor/settings" element={<DoctorSettingsPage />} />
           </Route>
 
           {/* Onboarding Routes */}
@@ -71,6 +81,9 @@ function App() {
             <Route path="/support" element={<SupportPage />} />
             <Route path="/audit-logs" element={<AuditTrailPage />} />
           </Route>
+
+          <Route path="/emergency-profile" element={<EmergencyProfilePage />} />
+          <Route path="/twin/share" element={<QrScanPage />} />
         </Routes>
       </AuthProvider>
     </Router>

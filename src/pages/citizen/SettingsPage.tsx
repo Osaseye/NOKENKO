@@ -92,6 +92,33 @@ export const SettingsPage = () => {
                     </div>
                 </section>
 
+                {/* Emergency ICE Profile Card */}
+                <section className="bg-white rounded-xl shadow-sm border border-red-100 overflow-hidden">
+                     <div className="px-6 py-4 border-b border-red-50 bg-red-50/30 flex justify-between items-center">
+                        <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                            <span className="material-symbols-outlined text-red-600">emergency_home</span>
+                            Emergency ICE Profile
+                        </h3>
+                        <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded border border-red-200">ACTIVE</span>
+                    </div>
+                    <div className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between">
+                        <div className="max-w-2xl">
+                             <h4 className="font-bold text-slate-900 mb-1">Public First Responder View</h4>
+                            <p className="text-slate-600 text-sm">
+                                Your In Case of Emergency (ICE) profile is available to first responders via your physical card or digital ID.
+                                This view bypasses standard authentication for life-saving access.
+                            </p>
+                        </div>
+                        <button 
+                            onClick={() => navigate('/emergency-profile')}
+                            className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-all shadow-md shadow-red-200"
+                        >
+                            <span className="material-symbols-outlined">visibility</span>
+                            View Emergency Profile
+                        </button>
+                    </div>
+                </section>
+
                 {/* Data Access Permissions */}
                 <section className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                     <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
