@@ -2,6 +2,7 @@ import { Button } from '@/components/common/Button';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 
 export const HeroSection = () => {
   const navigate = useNavigate();
@@ -34,7 +35,13 @@ export const HeroSection = () => {
         <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-8 lg:gap-12 items-center">
           
           {/* Text Content */}
-          <div className="text-center lg:text-left max-w-2xl mx-auto lg:mx-0">
+          <motion.div 
+            initial={{ opacity: 0, x: -50 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+            className="text-center lg:text-left max-w-2xl mx-auto lg:mx-0"
+          >
             <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-blue-50 text-primary font-semibold text-xs sm:text-sm uppercase tracking-wider mb-6 border border-blue-100">
               <span className="w-2.5 h-2.5 rounded-full bg-secondary mr-2 animate-pulse"></span>
               Nigeria's First Digital Health Twin
@@ -89,12 +96,18 @@ export const HeroSection = () => {
                 <span className="material-symbols-outlined text-secondary text-xl">offline_bolt</span> Offline Access
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Feature Visual - Digital Twin Construction */}
-          <div className="relative h-[550px] w-full items-center justify-center hidden lg:flex perspective-1000">
+          <motion.div 
+            initial={{ opacity: 0, x: 50 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="relative h-[550px] w-full items-center justify-center hidden lg:flex perspective-1000"
+          >
             {/* Ambient Glow */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-blue-100/50 to-teal-50/50 rounded-[3rem] transform rotate-3 scale-90 blur-xl"></div>
+            <div className="absolute inset-0 bg-gradient-to-tr from-blue-100/50 to-teal-50/50 rounded-[3rem] transform scale-90 blur-xl"></div>
             
             {/* Glass Container */}
             <div className="relative w-[340px] h-[500px] bg-white/80 backdrop-blur-lg border border-white/40 rounded-3xl overflow-hidden shadow-2xl flex flex-col items-center justify-center animate-float">
@@ -151,7 +164,7 @@ export const HeroSection = () => {
               </div>
 
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

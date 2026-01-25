@@ -1,19 +1,37 @@
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Skeleton } from '@/components/common/Skeleton';
 
 export const DoctorDashboardPage = () => {
     const navigate = useNavigate();
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        // Simulate loading time
+        const timer = setTimeout(() => setIsLoading(false), 2000);
+        return () => clearTimeout(timer);
+    }, []);
 
     return (
         <div className="flex-1 flex flex-col gap-6 relative">
             {/* Header Area */}
-            <div className="flex flex-col gap-6 bg-white/50 backdrop-blur-sm p-4 rounded-3xl border border-slate-200/60">
+            <div className="flex flex-col gap-6 bg-white/50 backdrop-blur-sm p-4 rounded-3xl border border-slate-200/60 transition-all hover:bg-white/80">
                 <div className="flex flex-wrap justify-between items-end gap-4">
                     <div>
-                        <h2 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900">Welcome back, Dr. Okafor</h2>
-                        <p className="text-slate-500 text-sm mt-1">Here's an overview of your practice today.</p>
+                        {isLoading ? (
+                            <div className="space-y-2">
+                                <Skeleton width={250} height={32} />
+                                <Skeleton width={200} height={20} />
+                            </div>
+                        ) : (
+                            <>
+                                <h2 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900">Welcome back, Dr. Okafor</h2>
+                                <p className="text-slate-500 text-sm mt-1">Here's an overview of your practice today.</p>
+                            </>
+                        )}
                     </div>
                     <div>
-                         <button className="flex items-center gap-2 cursor-pointer rounded-xl h-12 px-6 bg-primary hover:bg-blue-800 text-white text-sm font-bold shadow-lg shadow-blue-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                         <button className="flex items-center gap-2 cursor-pointer rounded-xl h-12 px-6 bg-primary hover:bg-blue-800 text-white text-sm font-bold shadow-lg shadow-blue-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0" onClick={() => navigate('/doctor/patients/1/new-record')}>
                             <span className="material-symbols-outlined text-[20px]">add</span>
                             <span>Quick Add Record</span>
                         </button>
@@ -32,17 +50,25 @@ export const DoctorDashboardPage = () => {
                             placeholder="Search by Patient Name, NIN, or Health ID..." 
                             type="text"
                         />
-                        <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                            <div className="bg-slate-100 rounded-lg p-1.5 text-slate-400 border border-slate-200 text-xs font-bold uppercase tracking-wider">
-                                ⌘ K
-                            </div>
-                        </div>
                     </label>
                 </div>
             </div>
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {isLoading ? Array(4).fill(0).map((_, i) => (
+                    <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-4">
+                        <div className="flex justify-between">
+                             <Skeleton variant="rectangular" width={40} height={40} className="rounded-xl" />
+                             <Skeleton width={60} height={20} className="rounded-full" />
+                        </div>
+                        <div>
+                             <Skeleton width={100} height={16} className="mb-2" />
+                             <Skeleton width={80} height={32} />
+                        </div>
+                    </div>
+                )) : (
+                <>
                 {/* Stat Card 1 */}
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-1 hover:border-primary/50 transition-all hover:shadow-md cursor-pointer group">
                     <div className="flex justify-between items-start">
@@ -98,27 +124,33 @@ export const DoctorDashboardPage = () => {
                         <p className="text-3xl font-black text-slate-900 tracking-tight">24</p>
                     </div>
                 </div>
+                </>
+                )}
             </div>
 
             {/* Main Grid: Recent Patients & Schedule */}
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-6">
                 {/* Recent Patients Table */}
-                <div className="xl:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
                     <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/30">
                         <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                             <span className="material-symbols-outlined text-slate-400">recent_actors</span>
                             Recent Activity
                         </h3>
-                        <button className="text-xs font-bold text-primary hover:text-blue-700 bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded-lg transition-colors">View All Patients</button>
+                        <div className="flex gap-2">
+                             <button className="text-xs font-bold text-slate-500 hover:text-primary bg-white border border-slate-200 hover:border-primary px-3 py-1.5 rounded-lg transition-colors">Filter</button>
+                             <button className="text-xs font-bold text-primary hover:text-blue-700 bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded-lg transition-colors">View All Patients</button>
+                        </div>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm whitespace-nowrap">
                             <thead className="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
                                 <tr>
                                     <th className="px-6 py-4">Patient</th>
-                                    <th className="px-6 py-4">Health ID</th>
+                                    <th className="px-6 py-4 hidden sm:table-cell">Health ID</th>
                                     <th className="px-6 py-4">Status</th>
-                                    <th className="px-6 py-4">Last Measurement</th>
+                                    <th className="px-6 py-4 hidden sm:table-cell">Last Measurement</th>
+                                    <th className="px-6 py-4 hidden lg:table-cell">Last Visit</th>
                                     <th className="px-6 py-4 text-right"></th>
                                 </tr>
                             </thead>
@@ -134,17 +166,20 @@ export const DoctorDashboardPage = () => {
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 font-mono text-xs font-medium text-slate-500 bg-slate-50 rounded px-2 w-max">ID-99283-NG</td>
+                                    <td className="px-6 py-4 font-mono text-xs font-medium text-slate-500 hidden sm:table-cell">ID-99283-NG</td>
                                     <td className="px-6 py-4">
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide bg-green-50 text-green-700 border border-green-100">
                                             <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
                                             Stable
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-slate-600 text-xs">
+                                    <td className="px-6 py-4 text-slate-600 text-xs hidden sm:table-cell">
                                         BP: <span className="font-bold text-slate-900">120/80</span> 
                                         <span className="text-slate-300 mx-1.5">|</span> 
                                         HR: <span className="font-bold text-slate-900">72</span>
+                                    </td>
+                                    <td className="px-6 py-4 text-slate-500 text-xs hidden lg:table-cell">
+                                        Oct 24, 09:30 AM
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         <button className="text-slate-400 hover:text-primary transition-colors bg-white hover:bg-blue-50 p-2 rounded-full border border-transparent hover:border-blue-100">
@@ -153,7 +188,7 @@ export const DoctorDashboardPage = () => {
                                     </td>
                                 </tr>
                                 {/* Row 2 Example */}
-                                <tr className="hover:bg-slate-50/80 transition-colors group cursor-pointer">
+                                <tr className="hover:bg-slate-50/80 transition-colors group cursor-pointer" onClick={() => navigate('/doctor/patients/2')}>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-3">
                                             <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-black text-xs ring-4 ring-white shadow-sm">SA</div>
@@ -163,15 +198,48 @@ export const DoctorDashboardPage = () => {
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 font-mono text-xs font-medium text-slate-500 bg-slate-50 rounded px-2 w-max">ID-10023-NG</td>
+                                    <td className="px-6 py-4 font-mono text-xs font-medium text-slate-500 hidden sm:table-cell">ID-10023-NG</td>
                                     <td className="px-6 py-4">
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide bg-red-50 text-red-700 border border-red-100">
                                             <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
                                             Critical
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-slate-600 text-xs">
+                                    <td className="px-6 py-4 text-slate-600 text-xs hidden sm:table-cell">
                                         Sugar: <span className="font-bold text-red-600">240 mg/dL</span> 
+                                    </td>
+                                    <td className="px-6 py-4 text-slate-500 text-xs hidden lg:table-cell">
+                                        Oct 23, 02:15 PM
+                                    </td>
+                                    <td className="px-6 py-4 text-right">
+                                        <button className="text-slate-400 hover:text-primary transition-colors bg-white hover:bg-blue-50 p-2 rounded-full border border-transparent hover:border-blue-100">
+                                            <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                                        </button>
+                                    </td>
+                                </tr>
+                                 {/* Row 3 - Added for fullness */}
+                                 <tr className="hover:bg-slate-50/80 transition-colors group cursor-pointer" onClick={() => navigate('/doctor/patients/3')}>
+                                    <td className="px-6 py-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center font-black text-xs ring-4 ring-white shadow-sm">KW</div>
+                                            <div>
+                                                <p className="font-bold text-slate-900 text-sm">Kemi Williams</p>
+                                                <p className="text-xs text-slate-500 font-medium">Female, 41</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 font-mono text-xs font-medium text-slate-500 hidden sm:table-cell">ID-77281-NG</td>
+                                    <td className="px-6 py-4">
+                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-100">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                            Observation
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 text-slate-600 text-xs hidden sm:table-cell">
+                                        Temp: <span className="font-bold text-slate-900">38.2°C</span> 
+                                    </td>
+                                    <td className="px-6 py-4 text-slate-500 text-xs hidden lg:table-cell">
+                                        Oct 23, 11:00 AM
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         <button className="text-slate-400 hover:text-primary transition-colors bg-white hover:bg-blue-50 p-2 rounded-full border border-transparent hover:border-blue-100">
@@ -182,55 +250,6 @@ export const DoctorDashboardPage = () => {
                             </tbody>
                         </table>
                     </div>
-                </div>
-
-                {/* Simplified Schedule/Feed */}
-                <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl shadow-slate-900/20 relative overflow-hidden">
-                    {/* Background Pattern */}
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-slate-800/50 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
-                    
-                    <h3 className="font-bold text-lg mb-6 relative z-10 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-slate-400">schedule</span>
-                        Upcoming Schedule
-                    </h3>
-
-                    <div className="space-y-4 relative z-10">
-                         {/* Item 1 */}
-                        <div className="flex gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors">
-                            <div className="flex flex-col items-center justify-center bg-blue-600 rounded-xl w-14 h-14 shrink-0 shadow-lg shadow-blue-900/50">
-                                <span className="text-xs font-bold opacity-70">OCT</span>
-                                <span className="text-xl font-black">25</span>
-                            </div>
-                            <div>
-                                <h4 className="font-bold text-sm">General Checkup</h4>
-                                <p className="text-slate-400 text-xs">09:00 AM • Dr. Office</p>
-                                <div className="flex items-center gap-2 mt-2">
-                                     <div className="w-5 h-5 rounded-full bg-pink-500 text-[8px] flex items-center justify-center font-bold">GO</div>
-                                     <span className="text-xs text-slate-300">Grace Okonkwo</span>
-                                </div>
-                            </div>
-                        </div>
-
-                         {/* Item 2 */}
-                         <div className="flex gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors opacity-60">
-                            <div className="flex flex-col items-center justify-center bg-slate-700 rounded-xl w-14 h-14 shrink-0">
-                                <span className="text-xs font-bold opacity-70">OCT</span>
-                                <span className="text-xl font-black">25</span>
-                            </div>
-                            <div>
-                                <h4 className="font-bold text-sm">Follow Up</h4>
-                                <p className="text-slate-400 text-xs">11:30 AM • Video Call</p>
-                                <div className="flex items-center gap-2 mt-2">
-                                     <div className="w-5 h-5 rounded-full bg-blue-500 text-[8px] flex items-center justify-center font-bold">SA</div>
-                                     <span className="text-xs text-slate-300">Segun Adebayo</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button className="w-full mt-6 py-3 bg-white text-slate-900 rounded-xl font-bold text-sm hover:bg-slate-100 transition-colors">
-                        View Full Calendar
-                    </button>
                 </div>
             </div>
         </div>

@@ -1,6 +1,7 @@
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
-import LandingPage from '@/pages/public/LandingPage';
+// import LandingPage from '@/pages/public/LandingPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { ProviderLoginPage } from '@/pages/auth/ProviderLoginPage';
 import { ProviderRegisterPage } from '@/pages/auth/ProviderRegisterPage';
@@ -33,16 +34,22 @@ import { RecordSuccessPage } from '@/pages/doctor/RecordSuccessPage';
 import { RecordDetailPage } from '@/pages/doctor/RecordDetailPage';
 import { DoctorAuditLogPage } from '@/pages/doctor/DoctorAuditLogPage';
 import { DoctorSettingsPage } from '@/pages/doctor/DoctorSettingsPage';
+import { DoctorSupportPage } from '@/pages/doctor/DoctorSupportPage';
 import { EmergencyProfilePage } from '@/pages/citizen/EmergencyProfilePage';
 import { QrScanPage } from '@/pages/citizen/QrScanPage';
+import { PageLoader } from '@/components/common/PageLoader';
+
+// Lazy Load Landing Page for branded loading experience
+const LandingPage = React.lazy(() => import('@/pages/public/LandingPage'));
 
 function App() {
   return (
     <Router>
       <AuthProvider>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/auth/role-selection" element={<RoleSelectionPage />} />
+        <Suspense fallback={<PageLoader />}>
+            <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/auth/role-selection" element={<RoleSelectionPage />} />
           <Route path="/auth/provider-login" element={<ProviderLoginPage />} />
           <Route path="/auth/provider-register" element={<ProviderRegisterPage />} />
           <Route path="/auth/login" element={<LoginPage />} />
@@ -59,6 +66,7 @@ function App() {
              <Route path="/doctor/patients/:id/history/:recordId" element={<RecordDetailPage />} />
              <Route path="/doctor/audit-log" element={<DoctorAuditLogPage />} />
              <Route path="/doctor/settings" element={<DoctorSettingsPage />} />
+             <Route path="/doctor/support" element={<DoctorSupportPage />} />
           </Route>
 
           {/* Onboarding Routes */}
@@ -84,7 +92,8 @@ function App() {
 
           <Route path="/emergency-profile" element={<EmergencyProfilePage />} />
           <Route path="/twin/share" element={<QrScanPage />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </AuthProvider>
     </Router>
   );

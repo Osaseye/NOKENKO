@@ -5,7 +5,6 @@ export const DoctorBottomNav = () => {
     const navItems = [
         { icon: 'grid_view', label: 'Home', path: '/doctor/dashboard' },
         { icon: 'groups', label: 'Patients', path: '/doctor/patients' },
-        { icon: 'verified_user', label: 'Compliance', path: '/doctor/audit-log' },
         { icon: 'settings', label: 'Settings', path: '/doctor/settings' },
     ];
 

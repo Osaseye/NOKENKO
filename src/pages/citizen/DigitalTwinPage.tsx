@@ -106,7 +106,7 @@ export const DigitalTwinPage = () => {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
                 {/* Visualizer Column */}
                 <div className="xl:col-span-1 min-w-[300px]">
-                    <div className="bg-white shadow-sm rounded-2xl p-4 sm:p-6 h-[600px] lg:h-[750px] border border-slate-200 flex flex-col relative overflow-hidden">
+                    <div className="bg-white shadow-sm rounded-2xl p-4 sm:p-6 h-[750px] lg:h-[850px] border border-slate-200 flex flex-col relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <span className="material-symbols-outlined text-9xl">accessibility_new</span>
                         </div>
@@ -126,11 +126,24 @@ export const DigitalTwinPage = () => {
 
                         <div className="flex-grow flex items-center justify-center relative py-4 h-full">
                              {/* The Digital Twin Component */}
-                             <DigitalTwin 
-                                type={twinView} 
-                                highlightedMuscles={healthData}
-                                height={600} 
-                            />
+                             <div className="flex flex-col items-center h-full w-full">
+                                <DigitalTwin 
+                                    type={twinView} 
+                                    highlightedMuscles={healthData}
+                                    height={550} 
+                                />
+                                <div className="flex gap-6 mt-4 w-full justify-center border-t border-slate-100 pt-4">
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Height</span>
+                                        <span className="text-lg font-bold text-slate-900">178 <span className="text-sm font-medium text-slate-500">cm</span></span>
+                                    </div>
+                                    <div className="w-px bg-slate-200"></div>
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Weight</span>
+                                        <span className="text-lg font-bold text-slate-900">75 <span className="text-sm font-medium text-slate-500">kg</span></span>
+                                    </div>
+                                </div>
+                             </div>
                              
                              {/* Overlay Badges for demo - simulating specific organ alerts */}
                              <div className="absolute top-1/3 left-0 bg-white border border-slate-200 shadow-lg rounded-xl p-3 text-xs w-36 animate-bounce" style={{ animationDuration: '3s' }}>

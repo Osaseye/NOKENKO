@@ -11,6 +11,7 @@ export const DoctorSidebar = () => {
         { icon: 'groups', label: 'My Patients', path: '/doctor/patients' },
         { icon: 'verified_user', label: 'Audit Log', path: '/doctor/audit-log' },
         { icon: 'settings', label: 'Settings', path: '/doctor/settings' },
+        { icon: 'headset_mic', label: 'Support', path: '/doctor/support' },
     ];
 
     return (
