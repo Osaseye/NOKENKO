@@ -41,9 +41,9 @@ export const HealthProfileStep = () => {
     };
   
     return (
-      <div className="flex h-screen w-full flex-col bg-background-light text-slate-900 font-display transition-colors duration-200 overflow-hidden">
+    <div className="flex min-h-screen w-full flex-col bg-background-light text-slate-900 font-display transition-colors duration-200">
         {/* Top Navigation */}
-        <header className="flex items-center justify-between whitespace-nowrap border-b border-slate-200 bg-white/80 backdrop-blur-md px-6 lg:px-10 py-3 z-50">
+        <header className="sticky top-0 z-50 flex items-center justify-between whitespace-nowrap border-b border-solid border-slate-200 px-6 lg:px-10 py-3 bg-white/90 backdrop-blur-md">
           <div className="flex items-center gap-4 text-slate-900">
             <div className="flex items-center gap-1.5 lg:gap-2">
               <img src="/icon.png" alt="Nokenko Logo" className="w-8 h-8 lg:w-10 lg:h-10 object-contain" />
@@ -51,134 +51,140 @@ export const HealthProfileStep = () => {
             </div>
           </div>
           <div className="flex gap-4 items-center">
-             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-100 rounded-lg text-slate-500 font-medium text-xs uppercase tracking-wider">
-               <span className="material-symbols-outlined text-[16px]">how_to_reg</span>
-               Onboarding
+             <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-1.5 text-slate-500 font-bold text-xs uppercase tracking-wider hidden sm:block">
+               Auto-Saving...
              </div>
           </div>
         </header>
-
-        <main className="flex-grow flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10 overflow-y-auto no-scrollbar">
-          <div className="w-full max-w-[420px] flex flex-col gap-6">
-            {/* Progress Bar Section */}
-            <div className="flex flex-col gap-3">
-              <div className="flex gap-6 justify-between items-end">
-                <div>
-                  <p className="text-primary font-bold text-[11px] uppercase tracking-wider mb-1">Step 2 of 4</p>
-                  <h1 className="text-slate-900 text-xl font-bold leading-tight">Health Baseline</h1>
-                </div>
-                <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-1 rounded">50% Completed</span>
+  
+        {/* Main Content Area */}
+        <main className="flex-1 flex justify-center py-8 px-4 sm:px-6">
+          <div className="flex flex-col w-full max-w-[500px]">
+            
+            {/* Progress Section */}
+            <div className="mb-8">
+              <div className="flex justify-between items-center mb-2 px-1">
+                <p className="text-primary text-xs font-bold uppercase tracking-wider">Health Profile</p>
+                <p className="text-slate-400 text-xs font-bold">Step 2 of 4</p>
               </div>
-              <div className="rounded-full bg-slate-200 h-1.5 overflow-hidden">
-                <div className="h-full rounded-full bg-primary transition-all duration-500 ease-out" style={{ width: '50%' }}></div>
+              <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+                <div className="h-full bg-primary w-2/4 rounded-full transition-all duration-500 ease-out"></div>
               </div>
+            </div>
+  
+            {/* Header */}
+            <div className="mb-8 text-center lg:text-left">
+              <h1 className="text-slate-900 text-2xl font-bold leading-tight mb-2">Medical History</h1>
+              <p className="text-slate-500 text-sm">Knowing your history helps us personalize your Digital Twin.</p>
             </div>
   
             {/* Form Card */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col gap-6">
-              {/* Blood Group Input */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-700 text-xs font-bold flex items-center gap-2 uppercase tracking-wide">
-                  Blood Group
-                </label>
-                <div className="relative group">
-                  <select className="appearance-none w-full bg-slate-50 border border-slate-200 rounded-lg text-slate-900 h-10 px-3.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all cursor-pointer shadow-sm" defaultValue="">
-                    <option disabled value="">Select blood group (e.g. O+)</option>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                  </select>
-                  <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                    <span className="material-symbols-outlined text-[18px]">expand_more</span>
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 mb-8">
+              <form className="flex flex-col gap-8" onSubmit={handleSubmit}>
+                
+                {/* Allergies Section */}
+                <div className="flex flex-col gap-3">
+                  <div className="flex justify-between items-end">
+                      <label className="text-slate-700 text-sm font-bold">Allergies</label>
+                      <span className="text-xs text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">Press Enter to add</span>
+                  </div>
+                  
+                  <div className="relative">
+                      <input 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 h-11 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" 
+                        placeholder="Type allergy and press enter..." 
+                        type="text"
+                        value={allergyInput}
+                        onChange={(e) => setAllergyInput(e.target.value)}
+                        onKeyDown={handleAddAllergy}
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-slate-400">add_circle</span>
+                  </div>
+  
+                  {/* Chips */}
+                  <div className="flex flex-wrap gap-2 mt-1 min-h-[40px]">
+                    {allergies.map((allergy, i) => (
+                      <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-100 animate-fadeIn">
+                        {allergy}
+                        <button type="button" onClick={() => removeAllergy(allergy)} className="hover:bg-red-200 rounded-full p-0.5 transition-colors">
+                            <span className="material-symbols-outlined text-[14px]">close</span>
+                        </button>
+                      </span>
+                    ))}
+                    {allergies.length === 0 && (
+                        <span className="text-xs text-slate-400 italic py-1.5 ml-1">No allergies listed</span>
+                    )}
+                  </div>
+
+                  {/* Suggestions */}
+                   <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                      {['Dust Mites', 'Latex', 'Shellfish'].map(item => (
+                          <button 
+                            type="button" 
+                            key={item} 
+                            onClick={() => addSuggestedAllergy(item)}
+                            className="bg-white border border-dashed border-slate-300 text-slate-500 text-[10px] px-2 py-1 rounded-full hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
+                          >
+                              + {item}
+                          </button>
+                      ))}
+                   </div>
+                </div>
+  
+                <div className="h-px bg-slate-100"></div>
+  
+                {/* Chronic Conditions */}
+                <div className="flex flex-col gap-3">
+                  <label className="text-slate-700 text-sm font-bold">Existing Conditions</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {['Hypertension', 'Diabetes', 'Asthma', 'Heart Disease', 'Migraines', 'None'].map((condition) => (
+                      <label 
+                          key={condition}
+                          className={`
+                            relative flex items-center justify-between p-3.5 rounded-xl border-2 cursor-pointer transition-all
+                            ${conditions.includes(condition) 
+                                ? 'border-primary bg-blue-50/50' 
+                                : 'border-slate-100 bg-slate-50 hover:bg-white hover:border-slate-200'
+                            }
+                          `}
+                      >
+                         <div className="flex items-center gap-2">
+                            <input 
+                              type="checkbox" 
+                              className="hidden"
+                              checked={conditions.includes(condition)}
+                              onChange={() => toggleCondition(condition)}
+                            />
+                            <div className={`
+                                w-5 h-5 rounded flex items-center justify-center border transition-colors
+                                ${conditions.includes(condition) ? 'bg-primary border-primary' : 'bg-white border-slate-300'}
+                            `}>
+                                {conditions.includes(condition) && <span className="material-symbols-outlined text-white text-sm">check</span>}
+                            </div>
+                            <span className={`text-sm font-bold ${conditions.includes(condition) ? 'text-primary' : 'text-slate-600'}`}>{condition}</span>
+                         </div>
+                      </label>
+                    ))}
                   </div>
                 </div>
-              </div>
   
-              {/* Allergies Input */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-700 text-xs font-bold uppercase tracking-wide">Known Allergies</label>
-                <div className="min-h-[40px] w-full bg-slate-50 border border-slate-200 rounded-lg p-1.5 focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all flex flex-wrap gap-1.5 items-center shadow-sm">
-                  {/* Chips */}
-                  {allergies.map((allergy) => (
-                    <div key={allergy} className="flex h-7 shrink-0 items-center gap-x-1.5 rounded bg-primary/10 pl-2 pr-1.5 border border-primary/20">
-                      <span className="text-primary text-[11px] font-bold uppercase tracking-tight">{allergy}</span>
-                      <button 
-                        type="button"
-                        onClick={() => removeAllergy(allergy)}
-                        className="text-primary hover:text-red-500 flex items-center justify-center rounded-full transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">close</span>
-                      </button>
-                    </div>
-                  ))}
-                  
-                  {/* Input */}
-                  <input 
-                    className="bg-transparent border-none focus:ring-0 text-slate-900 placeholder:text-slate-400 text-xs flex-1 min-w-[80px] h-7 p-0" 
-                    placeholder="Add..." 
-                    type="text"
-                    value={allergyInput}
-                    onChange={(e) => setAllergyInput(e.target.value)}
-                    onKeyDown={handleAddAllergy}
-                  />
+                <div className="pt-6 flex gap-4">
+                  <button 
+                    type="button"
+                    onClick={() => navigate('/onboarding/identity')}
+                    className="flex-1 h-12 rounded-xl border-2 border-slate-100 font-bold text-slate-500 hover:border-slate-300 hover:text-slate-700 transition-colors"
+                  >
+                    Back
+                  </button>
+                  <button 
+                    type="submit"
+                    className="flex-[2] bg-primary hover:bg-blue-700 text-white font-bold h-12 rounded-xl shadow-lg hover:shadow-primary/30 transition-all flex items-center justify-center gap-2 group text-base"
+                  >
+                    Next Step
+                    <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                  </button>
                 </div>
-              </div>
-  
-              {/* Chronic Conditions Multi-Select */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-700 text-xs font-bold uppercase tracking-wide">Chronic Conditions</label>
-                <div className="grid grid-cols-1 gap-2">
-                  {[
-                    { id: 'hypertension', label: 'Hypertension' },
-                    { id: 'diabetes2', label: 'Diabetes (Type 2)' },
-                    { id: 'sicklecell', label: 'Sickle Cell Disease' },
-                    { id: 'asthma', label: 'Asthma' }
-                  ].map((condition) => (
-                    <label 
-                      key={condition.id}
-                      className={`relative flex items-center p-3 rounded-xl border cursor-pointer transition-all ${
-                        conditions.includes(condition.label) 
-                          ? 'border-primary bg-primary/[0.02]' 
-                          : 'border-slate-100 hover:bg-slate-50'
-                      }`}
-                    >
-                      <input 
-                        type="checkbox" 
-                        checked={conditions.includes(condition.label)}
-                        onChange={() => toggleCondition(condition.label)}
-                        className="h-4 w-4 text-primary border-slate-300 rounded focus:ring-primary mr-3" 
-                      />
-                      <div className="flex-1">
-                        <p className="text-slate-900 font-bold text-xs">{condition.label}</p>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-  
-            {/* Navigation Footer */}
-            <div className="flex items-center justify-between pt-2">
-              <button 
-                type="button"
-                onClick={() => navigate('/onboarding/identity')}
-                className="flex items-center gap-1.5 text-slate-400 font-bold hover:text-slate-600 transition-colors px-4 py-2 text-xs uppercase tracking-wider"
-              >
-                <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-                Back
-              </button>
-              <button 
-                onClick={handleSubmit}
-                className="flex items-center justify-center gap-2 bg-primary hover:bg-blue-900 text-white font-bold rounded-xl px-6 py-3 shadow-md shadow-primary/20 transition-all transform active:scale-95 text-sm"
-              >
-                Continue
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </button>
+              </form>
             </div>
           </div>
         </main>

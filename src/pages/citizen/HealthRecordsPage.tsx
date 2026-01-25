@@ -132,6 +132,10 @@ export const HealthRecordsPage = () => {
     const [isLogOpen, setIsLogOpen] = useState(false);
     const [isPrescriptionOpen, setIsPrescriptionOpen] = useState(false);
     
+    // Action Sheet / Modals
+    const [isUploadOpen, setIsUploadOpen] = useState(false);
+    const [isShareOpen, setIsShareOpen] = useState(false);
+
     // New Log State
     const [isWritingLog, setIsWritingLog] = useState(false);
     const [newLogTitle, setNewLogTitle] = useState('');
@@ -157,6 +161,8 @@ export const HealthRecordsPage = () => {
         setIsLogOpen(false);
         setIsPrescriptionOpen(false);
         setIsWritingLog(false);
+        setIsUploadOpen(false);
+        setIsShareOpen(false);
     };
 
     return (
@@ -172,20 +178,26 @@ export const HealthRecordsPage = () => {
                     </p>
                 </div>
                 <div className="mt-4 flex md:mt-0 md:ml-4 gap-3">
-                    <button className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
+                    <button 
+                        onClick={() => setIsUploadOpen(true)}
+                        className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors cursor-pointer"
+                    >
                         <span className="material-symbols-outlined text-lg mr-2">upload_file</span>
-                        Upload Record
+                        Upload
                     </button>
-                    <button className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
+                    <button 
+                        onClick={() => setIsShareOpen(true)}
+                        className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors cursor-pointer"
+                    >
                         <span className="material-symbols-outlined text-lg mr-2">share</span>
-                        Share with Doctor
+                        Share
                     </button>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-20">
                 {/* Left Column - Snapshots (Static for now) */}
-                <div className="lg:col-span-1 space-y-6">
+                <div className="lg:col-span-1 space-y-6 hidden lg:block">
                     <div className="bg-white overflow-hidden shadow-sm rounded-2xl border border-slate-200">
                         <div className="px-4 py-5 sm:p-6">
                             <div className="flex items-center mb-4">
@@ -213,10 +225,10 @@ export const HealthRecordsPage = () => {
                 </div>
 
                 {/* Right Column - Dynamic Content */}
-                <div className="lg:col-span-2">
-                    {/* Tabs */}
-                    <div className="border-b border-slate-200 mb-6">
-                        <nav className="-mb-px flex space-x-8" aria-label="Tabs">
+                <div className="lg:col-span-2 col-span-1">
+                    {/* Tabs - Scrollable on mobile */}
+                    <div className="border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar">
+                        <nav className="-mb-px flex space-x-6 min-w-max pb-2" aria-label="Tabs">
                             {[
                                 { id: 'clinical', label: 'Clinical Records', icon: 'medical_services', count: MOCK_CLINICAL_RECORDS.length },
                                 { id: 'personal', label: 'Personal Logs', icon: 'edit_note', count: MOCK_PERSONAL_LOGS.length },
@@ -278,21 +290,21 @@ export const HealthRecordsPage = () => {
                                                     </div>
                                                     <div className="ml-4">
                                                         <h4 className="text-lg font-medium text-slate-900 group-hover:text-primary transition-colors">{record.title}</h4>
-                                                        <div className="flex items-center text-sm text-slate-500 mt-1">
+                                                        <div className="flex flex-col sm:flex-row sm:items-center text-sm text-slate-500 mt-1">
                                                             <span>{record.provider}</span>
-                                                            <span className="mx-2">•</span>
+                                                            <span className="hidden sm:inline mx-2">•</span>
                                                             <span>{record.date}</span>
                                                         </div>
                                                     </div>
                                                 </div>
                                                 {record.verified && (
-                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+                                                    <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
                                                         <span className="material-symbols-outlined text-xs mr-1">verified</span> Verified
                                                     </span>
                                                 )}
                                             </div>
                                             <div className="mt-4 border-t border-slate-100 pt-4">
-                                                <p className="text-sm text-slate-600 mb-2">
+                                                <p className="text-sm text-slate-600 mb-2 line-clamp-2">
                                                     <span className="font-medium">Summary:</span> {record.summary}
                                                 </p>
                                             </div>
@@ -301,153 +313,189 @@ export const HealthRecordsPage = () => {
                                 ))}
                             </>
                         )}
-
-                        {/* Personal Logs List */}
+                        
+                        {/* Other Tabs (Personal Logs & Prescriptions) - Keeping existing structure but rendered properly */}
                         {activeTab === 'personal' && (
-                            <>
-                                <div className="flex justify-between items-center mb-6">
-                                    <h3 className="text-lg font-medium text-slate-900">Your Health Journal</h3>
-                                    <button 
-                                        onClick={() => setIsWritingLog(true)}
-                                        className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark focus:outline-none transition-colors"
-                                    >
-                                        <span className="material-symbols-outlined text-lg mr-2">edit_note</span>
-                                        Write New Log
-                                    </button>
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div 
+                                    onClick={() => setIsWritingLog(true)}
+                                    className="border-2 border-dashed border-slate-300 rounded-2xl p-6 flex flex-col items-center justify-center text-slate-500 hover:border-primary hover:text-primary hover:bg-blue-50 transition-all cursor-pointer min-h-[150px]"
+                                >
+                                    <span className="material-symbols-outlined text-4xl mb-2">add_circle</span>
+                                    <span className="font-medium">New Daily Log</span>
                                 </div>
-                                {isWritingLog && (
-                                    <div className="bg-slate-50 rounded-2xl p-6 mb-6 border border-slate-200 animate-in fade-in zoom-in duration-300">
-                                        <h4 className="font-bold text-slate-900 mb-4">New Entry</h4>
-                                        <input 
-                                            className="w-full mb-3 px-4 py-2 rounded-xl border border-slate-300 focus:ring-primary focus:border-primary"
-                                            placeholder="Title (e.g., Felt dizzy after lunch)"
-                                            value={newLogTitle}
-                                            onChange={(e) => setNewLogTitle(e.target.value)}
-                                        />
-                                        <textarea 
-                                            className="w-full mb-4 px-4 py-2 rounded-xl border border-slate-300 focus:ring-primary focus:border-primary h-32 resize-none"
-                                            placeholder="Write your symptoms or feelings here..."
-                                            value={newLogContent}
-                                            onChange={(e) => setNewLogContent(e.target.value)}
-                                        />
-                                        <div className="flex justify-end gap-3">
-                                            <button 
-                                                onClick={() => setIsWritingLog(false)}
-                                                className="px-4 py-2 text-slate-600 hover:text-slate-800 font-medium"
-                                            >
-                                                Cancel
-                                            </button>
-                                            <button 
-                                                onClick={() => setIsWritingLog(false)} // Just close for demo
-                                                className="px-6 py-2 bg-primary text-white rounded-xl font-medium hover:bg-blue-700"
-                                            >
-                                                Save Log
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
                                 {MOCK_PERSONAL_LOGS.map(log => (
                                     <div 
-                                        key={log.id}
+                                        key={log.id} 
                                         onClick={() => openLog(log)}
-                                        className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden hover:shadow-md transition-all cursor-pointer group p-6"
+                                        className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 cursor-pointer hover:shadow-md transition-shadow relative overflow-hidden"
                                     >
-                                        <div className="flex justify-between items-start mb-2">
-                                            <h4 className="text-lg font-bold text-slate-900 group-hover:text-primary transition-colors">{log.title}</h4>
-                                            <span className="text-xs text-slate-500">{log.date}</span>
-                                        </div>
-                                        <p className="text-slate-600 line-clamp-2">{log.content}</p>
+                                        <div className={`absolute top-0 right-0 w-16 h-16 -mr-8 -mt-8 rounded-full opacity-20 ${
+                                            log.mood === 'good' ? 'bg-green-500' : log.mood === 'neutral' ? 'bg-blue-500' : 'bg-red-500'
+                                        }`}></div>
+                                        <h4 className="font-bold text-slate-900 mb-1">{log.title}</h4>
+                                        <p className="text-xs text-slate-400 mb-3">{log.date}</p>
+                                        <p className="text-sm text-slate-600 line-clamp-3">{log.content}</p>
                                     </div>
                                 ))}
-                            </>
+                             </div>
                         )}
 
-                        {/* Prescriptions List */}
-                        {activeTab === 'prescriptions' && (
-                            <>
-                                <div className="grid gap-4">
-                                    {MOCK_PRESCRIPTIONS.map(rx => (
-                                        <div 
-                                            key={rx.id}
-                                            onClick={() => openPrescription(rx)}
-                                            className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden hover:shadow-md transition-all cursor-pointer group p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className="h-12 w-12 rounded-full bg-blue-50 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                                    <span className="material-symbols-outlined">pill</span>
-                                                </div>
-                                                <div>
-                                                    <h4 className="text-lg font-bold text-slate-900">{rx.medication} <span className="text-slate-500 font-normal text-sm">({rx.dosage})</span></h4>
-                                                    <p className="text-sm text-slate-500">{rx.frequency} • {rx.prescribedBy}</p>
-                                                </div>
+                         {activeTab === 'prescriptions' && (
+                            <div className="space-y-4">
+                                {MOCK_PRESCRIPTIONS.map(rx => (
+                                    <div 
+                                        key={rx.id}
+                                        onClick={() => openPrescription(rx)}
+                                        className="bg-white shadow-sm rounded-2xl border border-slate-200 p-6 flex items-center justify-between cursor-pointer hover:border-primary/50 transition-colors"
+                                    >
+                                        <div className="flex items-center gap-4">
+                                            <div className="h-12 w-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+                                                <span className="material-symbols-outlined">pill</span>
                                             </div>
-                                            <div className="flex items-center gap-4">
-                                                <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider
-                                                    ${rx.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}
-                                                `}>
-                                                    {rx.status}
-                                                </span>
-                                                <span className="material-symbols-outlined text-slate-300">chevron_right</span>
+                                            <div>
+                                                <h4 className="font-bold text-slate-900">{rx.medication} <span className="text-slate-400 text-sm font-normal">{rx.dosage}</span></h4>
+                                                <p className="text-sm text-slate-500">{rx.frequency}</p>
                                             </div>
                                         </div>
-                                    ))}
-                                </div>
-                            </>
-                        )}
+                                        <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                                            rx.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
+                                        }`}>
+                                            {rx.status}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                         )}
                     </div>
                 </div>
             </div>
 
-            {/* --- Modals --- */}
+            {/* Modals & Overlays */}
             
+            {/* Upload Modal */}
+            {isUploadOpen && (
+                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-200">
+                         <div className="p-6">
+                            <div className="flex justify-between items-center mb-6">
+                                <h3 className="text-xl font-bold text-slate-900">Upload Record</h3>
+                                <button onClick={closeModals} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+                                    <span className="material-symbols-outlined text-slate-400">close</span>
+                                </button>
+                            </div>
+                            <div className="space-y-4">
+                                <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:bg-slate-50 transition-colors cursor-pointer">
+                                    <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">cloud_upload</span>
+                                    <p className="font-medium text-slate-700">Tap to upload file</p>
+                                    <p className="text-xs text-slate-400 mt-1">PDF, JPG, PNG (Max 10MB)</p>
+                                </div>
+                                <button className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-blue-700 transition-colors">
+                                    Select from Device
+                                </button>
+                            </div>
+                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Share Modal */}
+            {isShareOpen && (
+                 <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-200">
+                         <div className="p-6">
+                            <div className="flex justify-between items-center mb-6">
+                                <h3 className="text-xl font-bold text-slate-900">Share with Doctor</h3>
+                                <button onClick={closeModals} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+                                    <span className="material-symbols-outlined text-slate-400">close</span>
+                                </button>
+                            </div>
+                            <p className="text-slate-500 text-sm mb-6">Generate a secure, temporary link for your healthcare provider.</p>
+                            
+                            <div className="bg-slate-50 p-4 rounded-xl flex items-center justify-between mb-6">
+                                <div className="flex items-center gap-3">
+                                    <span className="material-symbols-outlined text-blue-600">qr_code</span>
+                                    <div>
+                                        <p className="font-bold text-slate-900 text-sm">QR Code Access</p>
+                                        <p className="text-xs text-slate-500">Scan to view records</p>
+                                    </div>
+                                </div>
+                                <span className="material-symbols-outlined text-slate-400">chevron_right</span>
+                            </div>
+
+                             <button className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-blue-700 transition-colors">
+                                Generate Link
+                            </button>
+                         </div>
+                    </div>
+                </div>
+            )}
+
             {/* Clinical Record Detail Modal */}
             {isDetailOpen && selectedRecord && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
-                        <div className="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10">
-                            <h3 className="text-xl font-bold text-slate-900 font-display flex items-center gap-3">
-                                <span className="material-symbols-outlined text-primary">{selectedRecord.icon}</span>
-                                {selectedRecord.title}
-                            </h3>
+                    <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl animate-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
+                        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
+                            <div className="flex items-center gap-3">
+                                <div className={`h-10 w-10 rounded-full ${selectedRecord.bgClass} flex items-center justify-center ${selectedRecord.colorClass}`}>
+                                    <span className="material-symbols-outlined">{selectedRecord.icon}</span>
+                                </div>
+                                <div>
+                                    <h3 className="text-lg font-bold text-slate-900">{selectedRecord.type.toUpperCase()}</h3>
+                                    <p className="text-xs text-slate-500">{selectedRecord.date}</p>
+                                </div>
+                            </div>
                             <button onClick={closeModals} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
-                                <span className="material-symbols-outlined text-slate-500">close</span>
+                                <span className="material-symbols-outlined text-slate-400">close</span>
                             </button>
                         </div>
-                        <div className="p-6 space-y-6">
-                            <div className="flex flex-wrap gap-4 text-sm">
-                                <div className="bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-                                    <span className="text-slate-500 block text-xs uppercase tracking-wider font-bold">Provider</span>
-                                    <span className="font-semibold text-slate-700">{selectedRecord.provider}</span>
+                        <div className="p-6 overflow-y-auto">
+                            <h2 className="text-xl font-bold text-slate-900 mb-2">{selectedRecord.title}</h2>
+                            <p className="text-sm font-medium text-slate-500 mb-6">{selectedRecord.provider}</p>
+                            
+                            <div className="prose prose-slate max-w-none">
+                                <div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg mb-6">
+                                    <h4 className="font-bold text-blue-900 text-sm uppercase tracking-wide mb-1">Summary</h4>
+                                    <p className="text-blue-800 m-0">{selectedRecord.summary}</p>
                                 </div>
-                                <div className="bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-                                    <span className="text-slate-500 block text-xs uppercase tracking-wider font-bold">Date</span>
-                                    <span className="font-semibold text-slate-700">{selectedRecord.date}</span>
-                                </div>
-                                {selectedRecord.verified && (
-                                    <div className="bg-green-50 px-3 py-1.5 rounded-lg border border-green-200">
-                                        <span className="text-green-600 block text-xs uppercase tracking-wider font-bold">Status</span>
-                                        <span className="font-semibold text-green-800 flex items-center gap-1">
-                                            <span className="material-symbols-outlined text-sm">verified</span> Verified
-                                        </span>
-                                    </div>
+                                <h4 className="font-bold text-slate-900 mb-2">Detailed Report</h4>
+                                <p className="text-slate-600 leading-relaxed whitespace-pre-wrap">{selectedRecord.details}</p>
+                            </div>
+                        </div>
+                        <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end gap-3">
+                            <button onClick={closeModals} className="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded-lg transition-colors">Close</button>
+                            <button className="px-4 py-2 bg-primary text-white font-bold rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                                <span className="material-symbols-outlined text-sm">download</span> Download PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Log Detail Modal */}
+            {isLogOpen && selectedLog && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200">
+                        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                            <h3 className="text-lg font-bold text-slate-900">Personal Log</h3>
+                            <button onClick={closeModals} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+                                <span className="material-symbols-outlined text-slate-400">close</span>
+                            </button>
+                        </div>
+                        <div className="p-6">
+                            <div className="flex items-center justify-between mb-4">
+                                <span className="text-sm text-slate-500 font-medium">{selectedLog.date}</span>
+                                {selectedLog.mood && (
+                                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                                        selectedLog.mood === 'good' ? 'bg-green-100 text-green-700' : 
+                                        selectedLog.mood === 'neutral' ? 'bg-blue-100 text-blue-700' : 'bg-red-100 text-red-700'
+                                    }`}>
+                                        Mood: {selectedLog.mood}
+                                    </span>
                                 )}
                             </div>
-                            
-                            <div>
-                                <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2">Detailed Findings</h4>
-                                <div className="prose prose-slate bg-slate-50 p-4 rounded-xl border border-slate-100 text-slate-700 text-sm leading-relaxed">
-                                    {selectedRecord.details}
-                                </div>
-                            </div>
-
-                            <div className="border-t border-slate-100 pt-6 flex justify-end gap-3">
-                                <button className="px-4 py-2 text-slate-600 hover:bg-slate-50 rounded-xl font-medium transition-colors">
-                                    Print Record
-                                </button>
-                                <button className="px-4 py-2 bg-primary text-white hover:bg-primary-dark rounded-xl font-medium transition-colors shadow-lg shadow-blue-500/20">
-                                    Download PDF
-                                </button>
-                            </div>
+                            <h2 className="text-2xl font-bold text-slate-900 mb-4">{selectedLog.title}</h2>
+                            <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">{selectedLog.content}</p>
                         </div>
                     </div>
                 </div>

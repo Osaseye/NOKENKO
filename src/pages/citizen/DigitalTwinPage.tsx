@@ -29,7 +29,7 @@ export const DigitalTwinPage = () => {
     };
 
     return (
-        <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 relative">
+        <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 relative pb-24">
             {/* Simple History Modal */}
             {showHistoryModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
@@ -75,23 +75,30 @@ export const DigitalTwinPage = () => {
                     </div>
                     <p className="text-sm text-slate-500">Last synced: October 24, 2023 at 09:42 AM • Version 3.4.1</p>
                 </div>
-                <div className="mt-4 flex md:mt-0 md:ml-4 gap-3">
+                <div className="mt-4 flex flex-wrap md:mt-0 md:ml-4 gap-3">
                     <button 
                         onClick={handleExportQR}
-                        className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
+                        className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors flex-1 sm:flex-none justify-center"
                     >
                         <span className="material-symbols-outlined text-lg mr-2">qr_code_2</span>
                         Export QR
                     </button>
                     <button 
+                        onClick={() => navigate('/twin/compare')}
+                        className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors flex-1 sm:flex-none justify-center"
+                    >
+                         <span className="material-symbols-outlined text-lg mr-2">compare_arrows</span>
+                         Compare
+                    </button>
+                    <button 
                         onClick={handleGenerateTwin}
                         disabled={isGenerating}
-                        className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                        className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex-1 sm:flex-none justify-center"
                     >
                         <span className={`material-symbols-outlined text-lg mr-2 ${isGenerating ? 'animate-spin' : ''}`}>
                             {isGenerating ? 'sync' : 'cached'}
                         </span>
-                        {isGenerating ? 'Generating...' : 'Generate New Twin'}
+                        {isGenerating ? 'Generating...' : 'New Twin'}
                     </button>
                 </div>
             </div>
@@ -99,7 +106,7 @@ export const DigitalTwinPage = () => {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
                 {/* Visualizer Column */}
                 <div className="xl:col-span-1 min-w-[300px]">
-                    <div className="bg-white shadow-sm rounded-2xl p-4 sm:p-6 h-[500px] sm:h-[600px] border border-slate-200 flex flex-col relative overflow-hidden">
+                    <div className="bg-white shadow-sm rounded-2xl p-4 sm:p-6 h-[600px] lg:h-[750px] border border-slate-200 flex flex-col relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <span className="material-symbols-outlined text-9xl">accessibility_new</span>
                         </div>
@@ -117,12 +124,12 @@ export const DigitalTwinPage = () => {
                             </button>
                         </div>
 
-                        <div className="flex-grow flex items-center justify-center relative py-4">
+                        <div className="flex-grow flex items-center justify-center relative py-4 h-full">
                              {/* The Digital Twin Component */}
                              <DigitalTwin 
                                 type={twinView} 
                                 highlightedMuscles={healthData}
-                                height={450} 
+                                height={600} 
                             />
                              
                              {/* Overlay Badges for demo - simulating specific organ alerts */}
@@ -275,10 +282,10 @@ export const DigitalTwinPage = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="hidden sm:block">
+                            <div className="w-full sm:w-auto">
                                 <button 
                                     onClick={() => navigate('/twin/history')}
-                                    className="bg-white text-blue-900 hover:bg-blue-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
+                                    className="w-full sm:w-auto bg-white text-blue-900 hover:bg-blue-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
                                 >
                                     <span className="material-symbols-outlined text-lg">history</span>
                                     Previous Versions

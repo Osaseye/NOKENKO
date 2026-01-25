@@ -8,36 +8,24 @@ export const AuditTrailPage = () => {
     return (
         <div className="flex-1 flex flex-col h-full bg-slate-50 relative overflow-hidden text-slate-900 font-display">
             {/* Header */}
-            <header className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-8 z-10 sticky top-0">
-                <div className="flex items-center gap-4">
-                    <button className="md:hidden text-slate-500">
-                        <span className="material-symbols-outlined">menu</span>
-                    </button>
-                    <div className="flex items-center gap-2">
-                         <button onClick={() => navigate('/settings')} className="text-slate-500 hover:text-primary transition-colors flex items-center gap-1 text-sm font-medium">
-                            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-                        </button>
-                        <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-primary">security</span>
-                            Audit Log & History
-                        </h1>
-                    </div>
+            <header className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-6 md:px-8 z-10 sticky top-0">
+                <div className="flex items-center gap-2">
+                    <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-primary">security</span>
+                        Audit Log
+                    </h1>
                 </div>
                 <div className="flex items-center gap-4">
                     <div className="relative hidden md:block">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-slate-400 text-[20px]">search</span>
                         <input 
                             className="pl-10 pr-4 py-2 rounded-full border border-slate-200 bg-slate-50 text-sm focus:ring-2 focus:ring-primary focus:border-transparent w-64 transition-all outline-none" 
-                            placeholder="Search by event ID or user..." 
+                            placeholder="Search logs..." 
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                    <button className="p-2 rounded-full hover:bg-slate-100 transition-colors text-slate-500 relative">
-                        <span className="material-symbols-outlined">notifications</span>
-                        <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
-                    </button>
                 </div>
             </header>
 

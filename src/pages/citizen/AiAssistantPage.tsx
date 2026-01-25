@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export const AiAssistantPage = () => {
     const navigate = useNavigate();
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
     const [messages, setMessages] = useState([
         {
             role: 'assistant',
@@ -23,6 +24,18 @@ export const AiAssistantPage = () => {
     ];
 
     const [inputText, setInputText] = useState('');
+
+    const adjustTextareaHeight = () => {
+        const textarea = textareaRef.current;
+        if (textarea) {
+            textarea.style.height = 'auto'; // Reset height to calculate scrollHeight
+            textarea.style.height = `${Math.min(textarea.scrollHeight, 128)}px`; // Cap at 128px (approx 5-6 lines)
+        }
+    };
+
+    useEffect(() => {
+        adjustTextareaHeight();
+    }, [inputText]);
 
     const handleSendMessage = () => {
         if (!inputText.trim()) return;
@@ -177,10 +190,11 @@ export const AiAssistantPage = () => {
                     {/* Input Area */}
                     <div className="p-4 bg-white border-t border-slate-100">
                         <div className="relative flex items-end gap-2 bg-slate-50 rounded-xl border border-slate-200 p-2 focus-within:ring-2 focus-within:ring-primary focus-within:border-primary transition-all shadow-sm">
-                            <button className="p-2 text-slate-400 hover:text-primary transition-colors">
+                            <button className="p-2 text-slate-400 hover:text-primary transition-colors h-10 w-10 flex items-center justify-center">
                                 <span className="material-symbols-outlined">add_circle_outline</span>
                             </button>
                             <textarea 
+                                ref={textareaRef}
                                 value={inputText}
                                 onChange={(e) => setInputText(e.target.value)}
                                 onKeyDown={(e) => {
@@ -189,28 +203,25 @@ export const AiAssistantPage = () => {
                                         handleSendMessage();
                                     }
                                 }}
-                                className="w-full bg-transparent border-none focus:ring-0 p-2 text-slate-700 placeholder-slate-400 text-sm resize-none max-h-32 focus:outline-none" 
+                                className="w-full bg-transparent border-none focus:ring-0 py-2.5 px-2 text-slate-700 placeholder-slate-400 text-sm resize-none focus:outline-none" 
                                 placeholder="Ask a question about your health records..." 
                                 rows={1} 
-                                style={{ minHeight: '44px' }}
+                                style={{ minHeight: '44px', maxHeight: '128px' }}
                             ></textarea>
                             <button 
                                 onClick={handleSendMessage}
-                                className="p-2 bg-primary hover:bg-blue-600 text-white rounded-lg shadow-sm transition-colors flex items-center justify-center h-10 w-10 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="p-2 bg-primary hover:bg-blue-600 text-white rounded-lg shadow-sm transition-colors flex items-center justify-center h-10 w-10 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed mb-[1px]"
                                 disabled={!inputText.trim()}
                             >
-                                <span className="material-symbols-outlined text-lg">send</span>
+                                <span className="material-symbols-outlined">send</span>
                             </button>
                         </div>
-                        <div className="text-center mt-2">
-                            <p className="text-[10px] text-slate-400">
-                                AI can make mistakes. Please verify important information.
-                            </p>
-                        </div>
+                        <p className="text-center text-[10px] text-slate-400 mt-2">
+                            AI may make mistakes. Please verify important medical information.
+                        </p>
                     </div>
                 </div>
             </div>
-            
         </div>
     );
 };

@@ -16,9 +16,9 @@ export const IdentityStep = () => {
   };
 
   return (
-    <div className="flex h-screen w-full flex-col bg-background-light text-slate-900 font-display transition-colors duration-200 overflow-hidden">
+    <div className="flex min-h-screen w-full flex-col bg-background-light text-slate-900 font-display transition-colors duration-200">
       {/* Top Navigation */}
-      <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-slate-200 px-6 lg:px-10 py-3 bg-white z-50">
+      <header className="sticky top-0 z-50 flex items-center justify-between whitespace-nowrap border-b border-solid border-slate-200 px-6 lg:px-10 py-3 bg-white/90 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5 lg:gap-2">
             <img src="/icon.png" alt="Nokenko Logo" className="w-8 h-8 lg:w-10 lg:h-10 object-contain" />
@@ -34,33 +34,33 @@ export const IdentityStep = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex justify-center py-6 px-4 overflow-y-auto no-scrollbar">
-        <div className="flex flex-col w-full max-w-[420px]">
+      <main className="flex-1 flex justify-center py-8 px-4 sm:px-6">
+        <div className="flex flex-col w-full max-w-[480px]">
           {/* Progress Section */}
-          <div className="mb-6">
-            <div className="flex justify-between items-center mb-1.5 px-1">
-              <p className="text-primary text-[11px] font-bold uppercase tracking-wider">Identity</p>
-              <p className="text-slate-400 text-[11px] font-bold">Step 1 of 4</p>
+          <div className="mb-8">
+            <div className="flex justify-between items-center mb-2 px-1">
+              <p className="text-primary text-xs font-bold uppercase tracking-wider">Identity</p>
+              <p className="text-slate-400 text-xs font-bold">Step 1 of 4</p>
             </div>
-            <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
               <div className="h-full bg-primary w-1/4 rounded-full"></div>
             </div>
           </div>
 
           {/* Header */}
-          <div className="mb-6 text-center lg:text-left">
-            <h1 className="text-slate-900 text-xl font-bold leading-tight mb-1">Personal Details</h1>
-            <p className="text-slate-500 text-xs">Let’s set up your secure health profile.</p>
+          <div className="mb-8 text-center lg:text-left">
+            <h1 className="text-slate-900 text-2xl font-bold leading-tight mb-2">Personal Details</h1>
+            <p className="text-slate-500 text-sm">Let’s set up your secure health profile. We'll verify this against your NIN.</p>
           </div>
 
           {/* Form Card */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-8">
-            <form className="flex flex-col gap-4 text-sm" onSubmit={handleSubmit}>
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 mb-8">
+            <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
               {/* Full Name */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-slate-700 text-xs font-bold" htmlFor="fullName">Full Legal Name</label>
+                <label className="text-slate-700 text-sm font-bold" htmlFor="fullName">Full Legal Name</label>
                 <input 
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 h-10 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
                   id="fullName" 
                   placeholder="e.g. John Doe" 
                   required 
@@ -71,11 +71,11 @@ export const IdentityStep = () => {
               </div>
 
               {/* Date of Birth & Gender Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-slate-700 text-xs font-bold" htmlFor="dob">Date of Birth</label>
+                  <label className="text-slate-700 text-sm font-bold" htmlFor="dob">Date of Birth</label>
                   <input 
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 h-10 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
                     id="dob" 
                     required 
                     type="date"
@@ -84,10 +84,10 @@ export const IdentityStep = () => {
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-slate-700 text-xs font-bold" htmlFor="gender">Gender</label>
+                  <label className="text-slate-700 text-sm font-bold" htmlFor="gender">Gender</label>
                   <div className="relative">
                     <select 
-                      className="w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 h-10 px-3.5 pr-8 text-sm text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all cursor-pointer shadow-sm" 
+                      className="w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 pr-10 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all cursor-pointer shadow-sm" 
                       id="gender"
                       required
                       value={formData.gender}
@@ -98,44 +98,49 @@ export const IdentityStep = () => {
                       <option value="female">Female</option>
                       <option value="other">Other</option>
                     </select>
-                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-[18px]">expand_more</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none material-symbols-outlined text-lg">expand_more</span>
                   </div>
                 </div>
               </div>
 
-              {/* NIN Input */}
+              {/* NIN Verification */}
               <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between items-center">
-                  <label className="text-slate-700 text-xs font-bold" htmlFor="nin">NIN (11 Digits)</label>
-                  <span className="text-[10px] text-slate-400 font-medium italic">Highly Recommended</span>
-                </div>
+                <label className="text-slate-700 text-sm font-bold flex items-center gap-2" htmlFor="nin">
+                  National Identity Number (NIN)
+                  <span className="material-symbols-outlined text-sm text-slate-400 cursor-help" title="Used for identity verification">help</span>
+                </label>
                 <div className="relative">
-                  <input 
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 h-10 pl-10 pr-4 text-sm tracking-widest font-mono text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                   <input 
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 pl-12 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all letter-spacing-wide font-mono shadow-sm" 
                     id="nin" 
-                    maxLength={11} 
-                    placeholder="00000000000" 
+                    placeholder="2340 0000 0000" 
+                    required 
                     type="text"
+                    maxLength={14}
                     value={formData.nin}
                     onChange={(e) => setFormData({...formData, nin: e.target.value})}
                   />
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                    <span className="material-symbols-outlined text-[18px]">badge</span>
-                  </div>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-slate-400">badge</span>
                 </div>
+                <p className="text-xs text-slate-500 mt-0.5">We don't share this with third parties.</p>
               </div>
 
-              {/* Actions */}
-              <button className="mt-2 w-full h-11 bg-primary hover:bg-blue-900 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2" type="submit">
-                <span>Continue to Health Profile</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </button>
+              <div className="pt-4">
+                <button 
+                  type="submit"
+                  className="w-full bg-primary hover:bg-blue-700 text-white font-bold h-12 rounded-xl shadow-lg hover:shadow-primary/30 transition-all flex items-center justify-center gap-2 group text-base"
+                >
+                  Continue
+                  <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                </button>
+              </div>
             </form>
           </div>
-
-          {/* Footer Links */}
+          
           <div className="text-center">
-             <p className="text-slate-400 text-[11px]">Your data is encrypted and stored locally on your device.</p>
+            <p className="text-slate-500 text-xs">
+              Already have an account? <button onClick={() => navigate('/auth/role-selection')} className="text-primary font-bold hover:underline">Log in</button>
+            </p>
           </div>
         </div>
       </main>
