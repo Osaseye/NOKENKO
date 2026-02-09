@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { useNavigate } from 'react-router-dom';
+import { useTwin } from '@/hooks/useTwin';
 
 export const DigitalTwinPage = () => {
     const navigate = useNavigate();
+    const { twin } = useTwin();
     const [twinView, setTwinView] = useState<'anterior' | 'posterior'>('anterior');
     const [isGenerating, setIsGenerating] = useState(false);
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     
     // Mock data for highlighting
     // Mapping our health alerts to muscles
-    const healthData = [
-        { name: 'pectoralis-major', value: 2 }, // Cardiovascular (Heart areaish)
-        { name: 'quadriceps', value: 1.5 },     // Joints example
-    ];
+    const healthData: any[] = [];
 
     const handleGenerateTwin = () => {
         setIsGenerating(true);
@@ -41,18 +40,10 @@ export const DigitalTwinPage = () => {
                             </button>
                         </div>
                         <div className="p-6 space-y-4">
-                            {[1, 2, 3, 4, 5].map((_, i) => (
-                                <div key={i} className="flex gap-4 pb-4 border-b border-slate-50 last:border-0">
-                                    <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
-                                        <span className="material-symbols-outlined text-xl">history_edu</span>
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-slate-900">Full Checkup Report</p>
-                                        <p className="text-sm text-slate-500">Dr. Okafor • Gen. Hospital Lagos</p>
-                                        <p className="text-xs text-slate-400 mt-1">Oct {24 - i}, 2023</p>
-                                    </div>
-                                </div>
-                            ))}
+                            <div className="flex flex-col items-center justify-center py-8 text-slate-400">
+                                <span className="material-symbols-outlined text-3xl mb-2">history_edu</span>
+                                <p>No clinical history available.</p>
+                            </div>
                         </div>
                         <div className="p-4 bg-slate-50 rounded-b-2xl border-t border-slate-100 flex justify-end">
                             <button onClick={() => setShowHistoryModal(false)} className="px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-50">
@@ -73,7 +64,7 @@ export const DigitalTwinPage = () => {
                             Live Snapshot
                         </span>
                     </div>
-                    <p className="text-sm text-slate-500">Last synced: October 24, 2023 at 09:42 AM • Version 3.4.1</p>
+                    <p className="text-sm text-slate-500">Last synced: -- • Version --</p>
                 </div>
                 <div className="mt-4 flex flex-wrap md:mt-0 md:ml-4 gap-3">
                     <button 
@@ -135,32 +126,16 @@ export const DigitalTwinPage = () => {
                                 <div className="flex gap-6 mt-4 w-full justify-center border-t border-slate-100 pt-4">
                                     <div className="flex flex-col items-center">
                                         <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Height</span>
-                                        <span className="text-lg font-bold text-slate-900">178 <span className="text-sm font-medium text-slate-500">cm</span></span>
+                                        <span className="text-lg font-bold text-slate-900">-- <span className="text-sm font-medium text-slate-500">cm</span></span>
                                     </div>
                                     <div className="w-px bg-slate-200"></div>
                                     <div className="flex flex-col items-center">
                                         <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Weight</span>
-                                        <span className="text-lg font-bold text-slate-900">75 <span className="text-sm font-medium text-slate-500">kg</span></span>
+                                        <span className="text-lg font-bold text-slate-900">-- <span className="text-sm font-medium text-slate-500">kg</span></span>
                                     </div>
                                 </div>
                              </div>
                              
-                             {/* Overlay Badges for demo - simulating specific organ alerts */}
-                             <div className="absolute top-1/3 left-0 bg-white border border-slate-200 shadow-lg rounded-xl p-3 text-xs w-36 animate-bounce" style={{ animationDuration: '3s' }}>
-                                <div className="font-bold text-rose-500 flex items-center gap-1">
-                                    <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                                    Cardiovascular
-                                </div>
-                                <div className="text-slate-500 mt-0.5">BP slightly elevated</div>
-                             </div>
-                             
-                             <div className="absolute bottom-1/4 right-0 bg-white border border-slate-200 shadow-lg rounded-xl p-3 text-xs w-36">
-                                <div className="font-bold text-amber-500 flex items-center gap-1">
-                                    <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                                    Joint Health
-                                </div>
-                                <div className="text-slate-500 mt-0.5">Review requested</div>
-                             </div>
                         </div>
 
                         <div className="mt-4 pt-4 border-t border-slate-100">
@@ -185,7 +160,7 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-rose-500 bg-rose-50 p-1.5 rounded-lg text-sm">favorite</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">72</span>
+                                <span className="text-2xl font-bold text-slate-900">--</span>
                                 <span className="ml-1 text-xs text-slate-500">bpm</span>
                             </div>
                             <div className="mt-2 text-xs text-green-600 flex items-center font-medium">
@@ -199,7 +174,7 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-primary bg-blue-50 p-1.5 rounded-lg text-sm">compress</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">128/82</span>
+                                <span className="text-2xl font-bold text-slate-900">--</span>
                                 <span className="ml-1 text-xs text-slate-500">mmHg</span>
                             </div>
                             <div className="mt-2 text-xs text-amber-500 flex items-center font-medium">
@@ -213,7 +188,7 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-purple-500 bg-purple-50 p-1.5 rounded-lg text-sm">water_drop</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">5.4</span>
+                                <span className="text-2xl font-bold text-slate-900">--</span>
                                 <span className="ml-1 text-xs text-slate-500">mmol/L</span>
                             </div>
                             <div className="mt-2 text-xs text-green-600 flex items-center font-medium">
@@ -227,7 +202,7 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-teal-500 bg-teal-50 p-1.5 rounded-lg text-sm">air</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">98</span>
+                                <span className="text-2xl font-bold text-slate-900">--</span>
                                 <span className="ml-1 text-xs text-slate-500">%</span>
                             </div>
                             <div className="mt-2 text-xs text-green-600 flex items-center font-medium">
@@ -250,9 +225,8 @@ export const DigitalTwinPage = () => {
                         </div>
                         <ul className="divide-y divide-slate-100">
                             {[
-                                { title: 'Annual Malaria Prophylaxis', provider: 'Lagos University Teaching Hospital • Dr. A. Okafor', date: 'Oct 20, 2023', icon: 'vaccines', color: 'blue', status: 'Completed', statusColor: 'green' },
-                                { title: 'Full Lipid Profile', provider: 'MediCheck Labs, Abuja • Tech. S. Ibrahim', date: 'Sep 15, 2023', icon: 'science', color: 'orange', status: 'Archived', statusColor: 'slate' },
-                                { title: 'Ophthalmology Checkup', provider: 'Vision Care Clinic • Dr. Y. Adebayo', date: 'Aug 02, 2023', icon: 'visibility', color: 'purple', status: 'Normal', statusColor: 'green' }
+                                { title: 'Annual Checkup', provider: 'General Hospital', date: 'Oct 24, 2024', status: 'Completed', statusColor: 'green', color: 'blue', icon: 'stethoscope' },
+                                { title: 'Vaccination', provider: 'City Clinic', date: 'Sep 12, 2024', status: 'Done', statusColor: 'green', color: 'purple', icon: 'vaccines' }
                             ].map((item, idx) => (
                                 <li key={idx} className="px-6 py-4 hover:bg-slate-50 transition-colors cursor-pointer">
                                     <div className="flex justify-between items-center">
@@ -277,14 +251,36 @@ export const DigitalTwinPage = () => {
                         </ul>
                     </div>
 
-                    {/* AI Model Card */}
+                    {/* My Bio-Metrics Card */}
                     <div className="bg-gradient-to-r from-blue-900 to-primary rounded-2xl shadow-lg p-8 text-white relative overflow-hidden">
                         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-48 h-48 bg-white/10 rounded-full blur-3xl"></div>
-                        <div className="flex items-center justify-between relative z-10 flex-wrap gap-4">
+                        <div className="relative z-10">
                             <div>
-                                <h3 className="text-xl font-bold mb-2 font-display">AI Prediction Model</h3>
-                                <p className="text-blue-100 text-sm mb-6 max-w-lg">Your digital twin is running on the latest predictive algorithm trained on West African health data.</p>
-                                <div className="flex gap-3">
+                                <h3 className="text-xl font-bold mb-2 font-display">My Bio-Metrics</h3>
+                                <p className="text-blue-100 text-sm mb-6 max-w-lg">Your twin is synchronized with these core vitals.</p>
+                                
+                                <div className="flex gap-8 mb-6">
+                                    <div>
+                                        <p className="text-xs text-blue-200 font-bold uppercase tracking-wider mb-1">Height</p>
+                                        <p className="text-2xl font-bold tracking-tight">{twin?.attributes?.height ? `${twin.attributes.height}cm` : '--'}</p>
+                                    </div>
+                                    <div className="w-px bg-white/20"></div>
+                                    <div>
+                                        <p className="text-xs text-blue-200 font-bold uppercase tracking-wider mb-1">Weight</p>
+                                        <p className="text-2xl font-bold tracking-tight">{twin?.attributes?.weight ? `${twin.attributes.weight}kg` : '--'}</p>
+                                    </div>
+                                    <div className="w-px bg-white/20"></div>
+                                    <div>
+                                        <p className="text-xs text-blue-200 font-bold uppercase tracking-wider mb-1">BMI</p>
+                                        <p className="text-2xl font-bold tracking-tight">
+                                            {twin?.attributes?.height && twin?.attributes?.weight 
+                                                ? (twin.attributes.weight / ((twin.attributes.height/100) ** 2)).toFixed(1)
+                                                : '--'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="border-t border-white/20 pt-4 flex flex-wrap gap-3">
                                     <div className="flex items-center text-xs bg-white/20 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/10">
                                         <span className="w-2 h-2 bg-green-400 rounded-full mr-2 shadow-[0_0_8px_rgba(74,222,128,0.5)]"></span>
                                         Model v4.2 Active
@@ -294,15 +290,6 @@ export const DigitalTwinPage = () => {
                                         End-to-End Encrypted
                                     </div>
                                 </div>
-                            </div>
-                            <div className="w-full sm:w-auto">
-                                <button 
-                                    onClick={() => navigate('/twin/history')}
-                                    className="w-full sm:w-auto bg-white text-blue-900 hover:bg-blue-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
-                                >
-                                    <span className="material-symbols-outlined text-lg">history</span>
-                                    Previous Versions
-                                </button>
                             </div>
                         </div>
                     </div>

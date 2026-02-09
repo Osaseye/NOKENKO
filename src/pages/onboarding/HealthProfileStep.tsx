@@ -1,11 +1,35 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export const HealthProfileStep = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    
+    // Merge state from navigation with session storage
+    // If user refreshes, location.state is null, so we must rely on session
+    const getInitialData = () => {
+        const stored = sessionStorage.getItem('onboarding_data');
+        if (stored) return JSON.parse(stored);
+        return location.state || {};
+    };
+
+    const previousData = getInitialData();
+
     const [allergies, setAllergies] = useState<string[]>(['Penicillin', 'Peanuts']);
     const [allergyInput, setAllergyInput] = useState('');
     const [conditions, setConditions] = useState<string[]>(['Hypertension']);
+
+    // Persist to session storage
+    useEffect(() => {
+        const currentStored = sessionStorage.getItem('onboarding_data');
+        const parsedStored = currentStored ? JSON.parse(currentStored) : {};
+        
+        sessionStorage.setItem('onboarding_data', JSON.stringify({
+            ...parsedStored,
+            allergies,
+            conditions
+        }));
+    }, [allergies, conditions]);
   
     const handleAddAllergy = (e: React.KeyboardEvent) => {
       if (e.key === 'Enter' && allergyInput.trim() !== '') {
@@ -37,7 +61,13 @@ export const HealthProfileStep = () => {
   
     const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
-      navigate('/onboarding/vitals');
+      // Merge previous identity data with health profile data
+      const currentData = {
+        ...previousData,
+        allergies,
+        conditions
+      };
+      navigate('/onboarding/vitals', { state: currentData });
     };
   
     return (

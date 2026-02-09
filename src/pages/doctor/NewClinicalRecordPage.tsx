@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { createClinicalRecord } from '@/services/db/recordService';
+import { useAuth } from '@/context/AuthContext';
+import toast from 'react-hot-toast';
 
 export const NewClinicalRecordPage = () => {
     const { id } = useParams();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [recordType, setRecordType] = useState('vitals');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -14,13 +18,13 @@ export const NewClinicalRecordPage = () => {
     // Form States
     const [formData, setFormData] = useState({
         encounterDate: new Date().toISOString().slice(0, 16),
-        sysBP: '145',
-        diaBP: '92',
-        heartRate: '78',
-        temp: '36.8',
-        diagnosisCode: 'Essential hypertension (I10)',
-        clinicalNotes: 'Patient presents with mild persistent headache for 3 days. Elevated blood pressure noted. Discussed dietary modifications and reduced sodium intake. Scheduled follow-up in 2 weeks for BP monitoring.',
-        confirmAccuracy: true
+        sysBP: '',
+        diaBP: '',
+        heartRate: '',
+        temp: '',
+        diagnosisCode: '',
+        clinicalNotes: '',
+        confirmAccuracy: false
     });
 
     // Med Form State
@@ -49,13 +53,40 @@ export const NewClinicalRecordPage = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!id || !user) {
+            toast.error("Missing patient or doctor context.");
+            return;
+        }
+
         setIsSubmitting(true);
 
-        // Simulate Network Request
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
-        setIsSubmitting(false);
-        navigate(`/doctor/patients/${id}/record-success`);
+        try {
+            await createClinicalRecord(id, {
+                recordType,
+                encounterDate: formData.encounterDate,
+                doctorAuthId: user.uid,
+                vitals: {
+                    sysBP: formData.sysBP ? Number(formData.sysBP) : undefined,
+                    diaBP: formData.diaBP ? Number(formData.diaBP) : undefined,
+                    heartRate: formData.heartRate ? Number(formData.heartRate) : undefined,
+                    temp: formData.temp ? Number(formData.temp) : undefined,
+                },
+                diagnosis: {
+                    code: formData.diagnosisCode,
+                    notes: formData.clinicalNotes
+                },
+                medications: medications
+            });
+
+            toast.success("Clinical Record Saved & Twin Regenerated");
+            navigate(`/doctor/patients/${id}/record-success`);
+            
+        } catch (err) {
+            console.error(err);
+            toast.error("Failed to save record.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -77,11 +108,11 @@ export const NewClinicalRecordPage = () => {
                     <div className="flex flex-col gap-2">
                         <h1 className="text-[#0e171b] text-4xl font-black leading-tight tracking-[-0.033em]">Add Clinical Record</h1>
                         <div className="flex items-center gap-4 text-[#4e7f97] text-sm md:text-base">
-                            <span className="font-normal">Patient: <strong className="text-primary">J. Doe</strong></span>
+                            <span className="font-normal">Patient: <strong className="text-primary">--</strong></span>
                             <span className="h-4 w-[1px] bg-slate-300"></span>
-                            <span className="font-normal">ID: {id || 'NK-991'}</span>
+                            <span className="font-normal">ID: --</span>
                             <span className="h-4 w-[1px] bg-slate-300"></span>
-                            <span className="font-normal">Age: 45</span>
+                            <span className="font-normal">Age: --</span>
                         </div>
                     </div>
                     <div className="flex gap-3">
@@ -225,8 +256,7 @@ export const NewClinicalRecordPage = () => {
                                     />
                                 </div>
                                 <div className="flex gap-2 mt-1">
-                                    <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-medium">Hypertension</span>
-                                    <span className="bg-slate-100 text-slate-600 text-xs px-2 py-1 rounded-full font-medium">Chronic</span>
+                                    {/* Suggested diagnosis codes would appear here */}
                                 </div>
                             </div>
                             <div className="flex flex-col gap-2">
@@ -386,7 +416,7 @@ export const NewClinicalRecordPage = () => {
                 </form>
 
                 <footer className="mt-12 text-center text-slate-400 text-xs pb-10">
-                    © 2023 Nokenko Health Platform. Secure HIPAA-compliant medical record system.
+                    © 2026 Nokenko Health Platform. Secure HIPAA-compliant medical record system.
                 </footer>
             </main>
 

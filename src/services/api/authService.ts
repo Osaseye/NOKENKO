@@ -1,0 +1,85 @@
+import { 
+    createUserWithEmailAndPassword, 
+    signInWithEmailAndPassword, 
+    signOut as firebaseSignOut,
+    updateProfile
+} from 'firebase/auth';
+import { 
+    ref, 
+    uploadBytes, 
+    getDownloadURL 
+} from 'firebase/storage';
+import { storage } from '../firebase';
+import type { User } from 'firebase/auth';
+import { auth } from '../firebase';
+import { createUserProfile, getUserProfile, updateUserProfile } from '../db/userService'; // Added updateUserProfile
+import { createDigitalTwin } from '../db/twinService';
+
+// Add the updateProfilePhoto helper
+export const updateProfilePhoto = async (userId: string, file: File) => {
+    try {
+        const fileRef = ref(storage, `users/${userId}/profile.jpg`);
+        const snapshot = await uploadBytes(fileRef, file);
+        const photoURL = await getDownloadURL(snapshot.ref);
+        
+        // Update Authentication Profile
+        if (auth.currentUser) {
+            await updateProfile(auth.currentUser, { photoURL });
+        }
+        
+        // Update Firestore Profile
+        await updateUserProfile(userId, { photoURL });
+        
+        return photoURL;
+    } catch (error) {
+        console.error("Profile Photo Upload Error:", error);
+        throw error;
+    }
+};
+
+// Sign Up Flow (Registration + Profile + Twin)
+export const registerCitizen = async (email: string, password: string, onboardingData: any) => {
+    try {
+        // 1. Create Auth User
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // 2. Update Auth Profile
+        await updateProfile(user, {
+            displayName: onboardingData.fullName
+        });
+
+        // 3. Create Digital Twin first (so we can link it in user profile)
+        const twin = await createDigitalTwin(user.uid, onboardingData.vitals, onboardingData.gender);
+
+        // 4. Create User Profile in Firestore
+        await createUserProfile(user.uid, {
+            email: user.email!,
+            displayName: onboardingData.fullName,
+            role: 'citizen',
+            onboardingStatus: 'completed',
+            twinId: twin.id,
+            nokenkoId: onboardingData.nokenkoId, // Add ID
+            // Safe to store basic demographics
+            gender: onboardingData.gender,
+            nationality: onboardingData.nationality || 'Nigeria', // Default
+            dob: onboardingData.dob,
+            bloodType: onboardingData.vitals?.bloodType,
+            genotype: onboardingData.vitals?.genotype,
+            nin: onboardingData.nin
+        });
+
+        return user;
+    } catch (error) {
+        console.error("Registration Error:", error);
+        throw error;
+    }
+};
+
+export const loginUser = async (email: string, password: string) => {
+    return signInWithEmailAndPassword(auth, email, password);
+};
+
+export const logoutUser = async () => {
+    return firebaseSignOut(auth);
+};

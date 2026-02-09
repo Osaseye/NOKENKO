@@ -32,9 +32,9 @@ export const getAIExplanation = async (
     // For now, return a mock response
     
     const response: AIExplanationResponse = {
-      explanation: `This is a simplified explanation of your ${request.recordType}. The data shows various health metrics that have been recorded. Each value has been verified against normal ranges.`,
+      explanation: "Analysis pending detailed medical record availability.",
       disclaimer: AI_DISCLAIMER,
-      modelUsed: 'GPT-4',
+      modelUsed: 'System-Init',
       timestamp: new Date().toISOString(),
     };
 

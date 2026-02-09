@@ -10,7 +10,6 @@ export const DoctorLayout = () => {
     return (
         <div className="flex h-screen bg-slate-50 font-display overflow-hidden">
             <DoctorSidebar />
-            
             <div className="flex-1 flex flex-col h-screen relative w-full">
                  {/* Mobile Top Bar */}
                  <header className="md:hidden flex items-center justify-between p-4 bg-white border-b border-slate-100 shrink-0 z-30 sticky top-0">

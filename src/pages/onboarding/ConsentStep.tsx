@@ -1,13 +1,77 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { registerCitizen, updateProfilePhoto } from '@/services/api/authService';
+import toast from 'react-hot-toast';
 
 export const ConsentStep = () => {
     const navigate = useNavigate();
-    const [accepted, setAccepted] = useState(false);
+    const location = useLocation();
+    
+    // Retrieve full dataset from storage if nav state is lost
+    const getFullProfile = () => {
+        const stored = sessionStorage.getItem('onboarding_data');
+        if (stored) return JSON.parse(stored);
+        return location.state || {}; 
+    };
 
-    const handleAccept = () => {
+    const fullProfile = getFullProfile();
+
+    const [accepted, setAccepted] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const handleAccept = async () => {
         if (!accepted) return;
-        navigate('/onboarding/success');
+        setLoading(true);
+        setError(null);
+        
+        try {
+            // Generate Random Nokenko ID
+            const randomId = "NOK-" + Math.floor(1000 + Math.random() * 9000) + "-" + Math.floor(100 + Math.random() * 900);
+            const profileWithId = { ...fullProfile, nokenkoId: randomId };
+
+            // Register user and create twin
+            const user = await registerCitizen(
+                profileWithId.email, 
+                profileWithId.password, 
+                profileWithId
+            );
+
+            // Upload Profile Photo if exists
+            if (fullProfile.photoDataUrl) {
+                // Convert base64 to blob? Or just use updateProfilePhoto helper I will create
+                // Since updateProfilePhoto usually takes a File object, we need to convert DataURL to Blob or use a different service method
+                // Simple Helper inside here since FileReader was used in Step 1
+                const res = await fetch(fullProfile.photoDataUrl);
+                const blob = await res.blob();
+                const file = new File([blob], "profile.jpg", { type: "image/jpeg" });
+                await updateProfilePhoto(user.uid, file);
+            }
+            
+            // Clear storage on success, BUT keep some for Success Page to display
+            const successData = { 
+                name: fullProfile.fullName, 
+                id: randomId, 
+                photo: fullProfile.photoDataUrl 
+            };
+            sessionStorage.removeItem('onboarding_data');
+            
+            toast.success("Account created successfully!");
+            navigate('/onboarding/success', { state: successData });
+        } catch (err: any) {
+            console.error("Onboarding Error:", err);
+            
+            // Helpful error mapping for common config issues
+            if (err.code === 'auth/configuration-not-found') {
+                setError("Firebase Auth is not enabled in the console. Please enable Email/Password provider.");
+            } else if (err.code === 'auth/email-already-in-use') {
+                setError("This email is already registered. Try logging in.");
+            } else {
+                setError(err.message || "Failed to create account. Please try again.");
+            }
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleDecline = () => {
@@ -86,7 +150,7 @@ export const ConsentStep = () => {
                             <div 
                                 className={`flex items-start gap-3 p-4 rounded-xl border-2 transition-colors cursor-pointer group select-none
                                     ${accepted ? 'bg-primary/5 border-primary/20' : 'bg-white border-slate-200 hover:border-slate-300'}`}
-                                onClick={() => setAccepted(!accepted)}
+                                onClick={() => !loading && setAccepted(!accepted)}
                             >
                                 <div className="flex items-center h-5 mt-0.5">
                                     <input 
@@ -94,7 +158,8 @@ export const ConsentStep = () => {
                                         type="checkbox" 
                                         checked={accepted}
                                         onChange={(e) => setAccepted(e.target.checked)}
-                                        className="w-5 h-5 border-slate-300 rounded text-primary focus:ring-primary cursor-pointer accent-primary"
+                                        disabled={loading}
+                                        className="w-5 h-5 border-slate-300 rounded text-primary focus:ring-primary cursor-pointer accent-primary disabled:opacity-50"
                                     />
                                 </div>
                                 <div className="flex flex-col gap-0.5 pointer-events-none">
@@ -102,21 +167,37 @@ export const ConsentStep = () => {
                                     <p className="text-slate-500 text-xs">I agree to Terms & NDPR Compliance.</p>
                                 </div>
                             </div>
+
+                            {error && (
+                                <div className="p-3 bg-red-50 text-red-600 text-xs rounded-lg border border-red-100">
+                                    {error}
+                                </div>
+                            )}
                             
                             <div className="pt-2 flex gap-4">
                                 <button 
                                     onClick={handleDecline}
                                     className="flex-1 h-12 rounded-xl border-2 border-slate-100 font-bold text-slate-500 hover:border-slate-300 hover:text-slate-700 transition-colors"
+                                    disabled={loading}
                                 >
                                     Cancel
                                 </button>
                                 <button 
                                     onClick={handleAccept}
-                                    disabled={!accepted}
+                                    disabled={!accepted || loading}
                                     className="flex-[2] bg-primary hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold h-12 rounded-xl shadow-lg hover:shadow-primary/30 transition-all flex items-center justify-center gap-2 group text-base"
                                 >
-                                    Create My Twin
-                                    <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">rocket_launch</span>
+                                    {loading ? (
+                                        <>
+                                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                            Creating...
+                                        </>
+                                    ) : (
+                                        <>
+                                            Create My Twin
+                                            <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">rocket_launch</span>
+                                        </>
+                                    )}
                                 </button>
                             </div>
                         </div>

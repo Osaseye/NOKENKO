@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 // import { Logo } from '@/components/common/Logo';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { loginUser } from '@/services/api/authService';
 
 export const LoginPage = () => {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -36,6 +37,22 @@ export const LoginPage = () => {
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    
+    // Redirect register attempts to the dedicated onboarding flow
+    if (authMode === 'register') {
+      // Save entered data to pre-fill onboarding
+      if (emailOrPhone || password || fullname) {
+          sessionStorage.setItem('onboarding_data', JSON.stringify({
+              email: emailOrPhone,
+              password: password,
+              fullName: fullname
+          }));
+      }
+      navigate('/onboarding/identity');
+      return;
+    }
+
+    // Validation
     if (!emailOrPhone.trim()) {
       setError('Please enter your email or phone.');
       return;
@@ -44,29 +61,17 @@ export const LoginPage = () => {
       setError('Please enter your password.');
       return;
     }
-    if (authMode === 'register') {
-      if (!fullname.trim()) {
-        setError('Please enter your full name.');
-        return;
-      }
-      if (password.length < 8) {
-        setError('Password must be at least 8 characters.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match.');
-        return;
-      }
-    }
 
     setLoading(true);
-    await new Promise((res) => setTimeout(res, 800));
-    setLoading(false);
-
-    if (authMode === 'register') {
-      navigate('/onboarding/identity');
-    } else {
-      navigate('/dashboard');
+    try {
+        await loginUser(emailOrPhone, password);
+        // Successful login will update AuthContext
+        navigate('/dashboard');
+    } catch (err: any) {
+        console.error("Login failed:", err);
+        setError("Invalid email or password. Please try again.");
+    } finally {
+        setLoading(false);
     }
   };
 

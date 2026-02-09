@@ -73,7 +73,7 @@ export const DoctorOnboardingPage = () => {
                                             <input 
                                                 type="text" 
                                                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all placeholder:text-slate-400"
-                                                placeholder="e.g. MDCN/2023/88921"
+                                                placeholder="e.g. MDCN/2026/88921"
                                                 value={formData.licenseNumber}
                                                 onChange={(e) => setFormData({...formData, licenseNumber: e.target.value})}
                                             />

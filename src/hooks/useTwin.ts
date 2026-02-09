@@ -1,59 +1,56 @@
 // Custom hook for managing Digital Twin data
 
 import { useState, useEffect } from 'react';
-import type { DigitalTwin } from '@/types';
-import { TwinStatus, Gender } from '@/types';
+import type { DigitalTwin } from '@/types/schema';
+import { getTwinByUserId } from '@/services/db/twinService';
+import { useAuth } from '@/context/AuthContext';
 
-export const useTwin = (userId: string) => {
+export const useTwin = (targetUserId?: string) => {
+  const { currentUser } = useAuth();
+  const userIdToFetch = targetUserId || currentUser?.uid;
+
   const [twin, setTwin] = useState<DigitalTwin | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!userId) {
-      setLoading(false);
+    if (!userIdToFetch) {
+      if (!targetUserId && !currentUser?.uid) {
+         // Only stop loading if we truly have no ID to look for
+         setLoading(false);
+      }
       return;
     }
 
     const fetchTwin = async () => {
       try {
         setLoading(true);
-        // In production, fetch from Firestore
-        // For now, return mock data
-        
-        // Simulated API call
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        // Mock twin data
-        const mockTwin: DigitalTwin = {
-          id: `twin_${userId}`,
-          userId,
-          gender: Gender.Male,
-          status: TwinStatus.Normal,
-          lastUpdated: new Date().toISOString(),
-          currentVersionId: 'v1',
-          versions: [],
-          healthScore: 85,
-        };
-        
-        setTwin(mockTwin);
+        const data = await getTwinByUserId(userIdToFetch);
+        setTwin(data);
         setError(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch twin data');
+      } catch (err: any) {
+        setError(err.message || 'Failed to fetch twin data');
       } finally {
         setLoading(false);
       }
     };
 
     fetchTwin();
-  }, [userId]);
+  }, [userIdToFetch]);
 
   const refreshTwin = async () => {
-    // Implement refresh logic
+    if (!userIdToFetch) return;
     setLoading(true);
-    // Fetch updated twin data
-    setLoading(false);
+    try {
+        const data = await getTwinByUserId(userIdToFetch);
+        setTwin(data);
+    } catch (err) {
+        console.error(err);
+    } finally {
+        setLoading(false);
+    }
   };
 
-  return { twin, loading, error, refreshTwin };
+  // expose helper for tests/components
+  return { twin, loading, error, refreshTwin, twinData: twin };
 };

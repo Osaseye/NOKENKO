@@ -1,19 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { useTwin } from '@/hooks/useTwin';
+import { uploadHealthRecord, getUserRecords } from '@/services/db/recordService';
+import type { HealthRecord } from '@/types/schema';
 
 // --- Types ---
 interface ClinicalRecord {
     id: string;
-    type: 'lab' | 'consultation' | 'radiology';
+    type: string; // broadened from literal union for flexibility
     title: string;
     provider: string;
     date: string;
     verified: boolean;
     summary: string;
-    details: string; // Full report content
+    details: string; 
     icon: string;
     colorClass: string;
     textClass: string;
     bgClass: string;
+    fileUrl?: string; // Added
 }
 
 interface PersonalLog {
@@ -36,92 +41,21 @@ interface Prescription {
 }
 
 // --- Mock Data ---
-const MOCK_CLINICAL_RECORDS: ClinicalRecord[] = [
-    {
-        id: '1',
-        type: 'lab',
-        title: 'Comprehensive Metabolic Panel',
-        provider: 'Lagoon Hospital Lab',
-        date: 'Oct 20, 2023',
-        verified: true,
-        summary: 'Glucose levels elevated. Creatinine within normal range.',
-        details: 'Full metabolic panel results indicate slightly elevated fasting glucose levels (110 mg/dL). Renal function parameters (Creatinine, BUN) are within optimal range. Liver enzymes (ALT, AST) show no abnormalities. Electrolyte balance is stable. Recommendation: Monitor dietary sugar intake and repeat fasting blood sugar test in 3 months.',
-        icon: 'biotech',
-        colorClass: 'text-green-600',
-        bgClass: 'bg-green-100',
-        textClass: 'text-green-800'
-    },
-    {
-        id: '2',
-        type: 'consultation',
-        title: 'General Consultation Note',
-        provider: 'Dr. Chidi Okeke',
-        date: 'Sep 15, 2023',
-        verified: true,
-        summary: 'Diagnosis: Mild Hypertension. Plan: Lifestyle modification.',
-        details: 'Patient presented with occasional headaches. Blood pressure reading 135/85 mmHg. Diagnosis of Pre-hypertension/Mild Hypertension. Patient advised on DASH diet (Low sodium). Prescribed lifestyle modifications including 30 mins daily walking. Follow-up scheduled for 3 months to reassess BP control.',
-        icon: 'sticky_note_2',
-        colorClass: 'text-blue-600',
-        bgClass: 'bg-blue-100',
-        textClass: 'text-blue-800'
-    },
-    {
-        id: '3',
-        type: 'radiology',
-        title: 'Chest X-Ray (PA/Lateral)',
-        provider: 'Reddington Hospital',
-        date: 'Aug 02, 2023',
-        verified: true,
-        summary: 'Result: Clear lung fields. No cardiomegaly.',
-        details: 'Radiological examination of the chest (PA and Lateral views). Trachea is midline. Lung fields are clear with no evidence of consolidation, effusion, or pneumothorax. Heart size is normal. Hila and mediastinal contours are unremarkable. Impression: Normal Chest X-Ray.',
-        icon: 'image',
-        colorClass: 'text-purple-600',
-        bgClass: 'bg-purple-100',
-        textClass: 'text-purple-800'
-    }
-];
+// TODO: Fetch from API
+const MOCK_CLINICAL_RECORDS: ClinicalRecord[] = [];
 
-const MOCK_PERSONAL_LOGS: PersonalLog[] = [
-    {
-        id: 'p1',
-        title: 'Morning Headache',
-        date: 'Oct 22, 2023 - 08:30 AM',
-        content: 'Woke up with a slight throbbing pain on the left side. Drank 2 glasses of water and it subsided after an hour. Maybe dehydration?',
-        mood: 'neutral'
-    },
-    {
-        id: 'p2',
-        title: 'Post-Run Feeling',
-        date: 'Oct 18, 2023 - 06:15 PM',
-        content: 'Felt great after a 5km run. Heart rate recovered quickly (down to 90bpm within 2 mins). Energy levels high.',
-        mood: 'good'
-    }
-];
-
-const MOCK_PRESCRIPTIONS: Prescription[] = [
-    {
-        id: 'rx1',
-        medication: 'Lisinopril',
-        dosage: '10mg',
-        frequency: 'Once daily',
-        prescribedBy: 'Dr. Chidi Okeke',
-        datePrescribed: 'Sep 15, 2023',
-        status: 'active',
-        instructions: 'Take one tablet by mouth every morning with or without food. Maintain consistent timing.'
-    },
-    {
-        id: 'rx2',
-        medication: 'Amoxicillin',
-        dosage: '500mg',
-        frequency: 'Every 8 hours',
-        prescribedBy: 'Dr. Amina Bello',
-        datePrescribed: 'Aug 10, 2023',
-        status: 'completed',
-        instructions: 'Take 1 capsule 3 times a day for 7 days. Finish the full course even if you feel better.'
-    }
-];
+const MOCK_PERSONAL_LOGS: PersonalLog[] = [];
+const MOCK_PRESCRIPTIONS: Prescription[] = [];
 
 export const HealthRecordsPage = () => {
+    const { currentUser } = useAuth();
+    const { twin } = useTwin();
+    
+    // Data State
+    const [clinicalRecords, setClinicalRecords] = useState<ClinicalRecord[]>([]);
+    const [isLoadingRecords, setIsLoadingRecords] = useState(true);
+
+    // UI State
     const [activeTab, setActiveTab] = useState<'clinical' | 'personal' | 'prescriptions'>('clinical');
     const [selectedRecord, setSelectedRecord] = useState<ClinicalRecord | null>(null);
     const [selectedLog, setSelectedLog] = useState<PersonalLog | null>(null);
@@ -136,10 +70,85 @@ export const HealthRecordsPage = () => {
     const [isUploadOpen, setIsUploadOpen] = useState(false);
     const [isShareOpen, setIsShareOpen] = useState(false);
 
+    // Upload Form State
+    const [uploadFile, setUploadFile] = useState<File | null>(null);
+    const [uploadTitle, setUploadTitle] = useState('');
+    const [uploadType, setUploadType] = useState<HealthRecord['type']>('lab_result');
+    const [isUploading, setIsUploading] = useState(false);
+
     // New Log State
     const [isWritingLog, setIsWritingLog] = useState(false);
     const [newLogTitle, setNewLogTitle] = useState('');
     const [newLogContent, setNewLogContent] = useState('');
+
+    // Fetch Records on Mount
+    useEffect(() => {
+        if (currentUser?.uid) {
+            fetchRecords();
+        }
+    }, [currentUser]);
+
+    const fetchRecords = async () => {
+        if (!currentUser?.uid) return;
+        setIsLoadingRecords(true);
+        try {
+            const docs = await getUserRecords(currentUser.uid);
+            // Map Firestore data to UI format
+            const mapped: ClinicalRecord[] = docs.map(doc => ({
+                id: doc.id,
+                type: doc.type,
+                title: doc.title,
+                provider: doc.providerId || 'Self Upload',
+                date: doc.date ? new Date(doc.date.seconds * 1000).toLocaleDateString() : 'N/A',
+                verified: !!doc.providerId,
+                summary: doc.aiAnalysis || 'Analysis Pending...',
+                details: doc.description || '',
+                icon: getIconForType(doc.type),
+                colorClass: 'text-blue-600',
+                textClass: 'text-blue-600',
+                bgClass: 'bg-blue-100',
+                fileUrl: doc.fileUrl
+            }));
+            setClinicalRecords(mapped);
+        } catch (error) {
+            console.error("Failed to load records", error);
+        } finally {
+            setIsLoadingRecords(false);
+        }
+    };
+
+    const getIconForType = (type: string) => {
+        if (type.includes('lab')) return 'science';
+        if (type.includes('image') || type.includes('radiology')) return 'imagesmode';
+        if (type.includes('note')) return 'description';
+        return 'folder';
+    };
+
+    const handleUpload = async () => {
+        if (!uploadFile || !uploadTitle || !currentUser?.uid) return;
+        
+        setIsUploading(true);
+        try {
+            await uploadHealthRecord(currentUser.uid, uploadFile, {
+                title: uploadTitle,
+                type: uploadType,
+                twinId: twin?.id || '',
+                description: 'Uploaded via Patient Portal'
+            });
+            
+            // Reset and Refresh
+            setIsUploadOpen(false);
+            setUploadFile(null);
+            setUploadTitle('');
+            toast.success("Record uploaded successfully!");
+            fetchRecords(); // Refresh list
+        } catch (error) {
+            console.error("Upload failed", error);
+            toast.error("Upload failed. Please try again.");
+        } finally {
+            setIsUploading(false);
+        }
+    };
 
     const openRecord = (record: ClinicalRecord) => {
         setSelectedRecord(record);
@@ -149,7 +158,7 @@ export const HealthRecordsPage = () => {
     const openLog = (log: PersonalLog) => {
         setSelectedLog(log);
         setIsLogOpen(true);
-    };
+    };clinicalRecords
 
     const openPrescription = (rx: Prescription) => {
         setSelectedPrescription(rx);
@@ -174,7 +183,7 @@ export const HealthRecordsPage = () => {
                         Unified Health Record
                     </h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        Patient ID: <span className="font-mono text-primary font-medium">NKN-8821-NG</span> • Last Updated: Oct 24, 2023
+                        Patient ID: <span className="font-mono text-primary font-medium">--</span> • Last Updated: --
                     </p>
                 </div>
                 <div className="mt-4 flex md:mt-0 md:ml-4 gap-3">
@@ -207,16 +216,18 @@ export const HealthRecordsPage = () => {
                             <div className="space-y-4">
                                 <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                                     <span className="text-sm text-slate-500">Blood Type</span>
-                                    <span className="text-sm font-semibold text-slate-900">O+</span>
+                                    <span className="text-sm font-semibold text-slate-900">{twin?.attributes?.bloodType || '--'}</span>
                                 </div>
                                 <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                                     <span className="text-sm text-slate-500">Height / Weight</span>
-                                    <span className="text-sm font-semibold text-slate-900">178cm / 75kg</span>
+                                    <span className="text-sm font-semibold text-slate-900">
+                                        {twin?.attributes?.height ? `${twin.attributes.height}cm` : '--'} / {twin?.attributes?.weight ? `${twin.attributes.weight}kg` : '--'}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                                     <span className="text-sm text-slate-500">Allergies</span>
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                                        Penicillin
+                                    <span className="text-sm text-slate-500 italic">
+                                        No allergies recorded
                                     </span>
                                 </div>
                             </div>
@@ -276,7 +287,15 @@ export const HealthRecordsPage = () => {
                                         />
                                     </div>
                                 </div>
-                                {MOCK_CLINICAL_RECORDS.map(record => (
+                                {isLoadingRecords ? (
+                                    <div className="flex justify-center py-12">
+                                        <div className="flex flex-col items-center gap-2">
+                                            <span className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin"></span>
+                                            <span className="text-slate-400 text-sm">Loading records...</span>
+                                        </div>
+                                    </div>
+                                ) : clinicalRecords.length > 0 ? (
+                                    clinicalRecords.map(record => (
                                     <div 
                                         key={record.id}
                                         onClick={() => openRecord(record)}
@@ -310,7 +329,14 @@ export const HealthRecordsPage = () => {
                                             </div>
                                         </div>
                                     </div>
-                                ))}
+                                ))
+                                ) : (
+                                    <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 border-dashed">
+                                        <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">medical_services</span>
+                                        <p className="text-slate-500 font-medium">No clinical records found</p>
+                                        <p className="text-sm text-slate-400">Records will appear here once added by your provider.</p>
+                                    </div>
+                                )}
                             </>
                         )}
                         
@@ -324,7 +350,8 @@ export const HealthRecordsPage = () => {
                                     <span className="material-symbols-outlined text-4xl mb-2">add_circle</span>
                                     <span className="font-medium">New Daily Log</span>
                                 </div>
-                                {MOCK_PERSONAL_LOGS.map(log => (
+                                {MOCK_PERSONAL_LOGS.length > 0 ? (
+                                    MOCK_PERSONAL_LOGS.map(log => (
                                     <div 
                                         key={log.id} 
                                         onClick={() => openLog(log)}
@@ -337,13 +364,15 @@ export const HealthRecordsPage = () => {
                                         <p className="text-xs text-slate-400 mb-3">{log.date}</p>
                                         <p className="text-sm text-slate-600 line-clamp-3">{log.content}</p>
                                     </div>
-                                ))}
+                                ))
+                            ) : null}
                              </div>
                         )}
 
                          {activeTab === 'prescriptions' && (
                             <div className="space-y-4">
-                                {MOCK_PRESCRIPTIONS.map(rx => (
+                                {MOCK_PRESCRIPTIONS.length > 0 ? (
+                                    MOCK_PRESCRIPTIONS.map(rx => (
                                     <div 
                                         key={rx.id}
                                         onClick={() => openPrescription(rx)}
@@ -364,7 +393,13 @@ export const HealthRecordsPage = () => {
                                             {rx.status}
                                         </div>
                                     </div>
-                                ))}
+                                ))
+                                ) : (
+                                    <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 border-dashed">
+                                        <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">medication</span>
+                                        <p className="text-slate-500 font-medium">No prescriptions found</p>
+                                    </div>
+                                )}
                             </div>
                          )}
                     </div>
@@ -378,20 +413,68 @@ export const HealthRecordsPage = () => {
                 <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
                     <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-200">
                          <div className="p-6">
-                            <div className="flex justify-between items-center mb-6">
-                                <h3 className="text-xl font-bold text-slate-900">Upload Record</h3>
-                                <button onClick={closeModals} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
-                                    <span className="material-symbols-outlined text-slate-400">close</span>
-                                </button>
-                            </div>
                             <div className="space-y-4">
-                                <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:bg-slate-50 transition-colors cursor-pointer">
-                                    <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">cloud_upload</span>
-                                    <p className="font-medium text-slate-700">Tap to upload file</p>
+                                {/* Title Input */}
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Record Title</label>
+                                    <input 
+                                        type="text" 
+                                        className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                                        placeholder="e.g. Blood Test Results"
+                                        value={uploadTitle}
+                                        onChange={(e) => setUploadTitle(e.target.value)}
+                                    />
+                                </div>
+
+                                {/* Type Selector */}
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Record Type</label>
+                                    <select 
+                                        className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                                        value={uploadType}
+                                        onChange={(e) => setUploadType(e.target.value as any)}
+                                    >
+                                        <option value="lab_result">Lab Result</option>
+                                        <option value="clinical_note">Clinical Note</option>
+                                        <option value="imaging">Imaging (X-Ray/Scan)</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+
+                                {/* File Dropzone */}
+                                <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:bg-slate-50 transition-colors cursor-pointer relative">
+                                    <input 
+                                        type="file" 
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                        onChange={(e) => {
+                                            if (e.target.files && e.target.files[0]) {
+                                                setUploadFile(e.target.files[0]);
+                                            }
+                                        }}
+                                        accept=".pdf,.jpg,.jpeg,.png"
+                                    />
+                                    <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">
+                                        {uploadFile ? 'check_circle' : 'cloud_upload'}
+                                    </span>
+                                    <p className="font-medium text-slate-700">
+                                        {uploadFile ? uploadFile.name : 'Tap to upload file'}
+                                    </p>
                                     <p className="text-xs text-slate-400 mt-1">PDF, JPG, PNG (Max 10MB)</p>
                                 </div>
-                                <button className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-blue-700 transition-colors">
-                                    Select from Device
+
+                                <button 
+                                    className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-blue-700 transition-colors disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                    onClick={handleUpload}
+                                    disabled={!uploadFile || !uploadTitle || isUploading}
+                                >
+                                    {isUploading ? (
+                                        <>
+                                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                            Uploading...
+                                        </>
+                                    ) : (
+                                        'Upload Securely'
+                                    )}
                                 </button>
                             </div>
                          </div>

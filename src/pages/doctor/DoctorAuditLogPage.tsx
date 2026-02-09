@@ -78,71 +78,13 @@ export const DoctorAuditLogPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                <tr className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-medium">2023-10-24 09:15:22</td>
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-mono font-bold">P-882***32</td>
-                                    <td className="px-6 py-4">
-                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
-                                            <span className="material-symbols-outlined !text-[14px] mr-1">visibility</span>
-                                            Viewed Records
-                                        </span>
+                                <tr>
+                                    <td colSpan={4} className="px-6 py-12 text-center text-slate-400 text-sm">
+                                        <div className="flex flex-col items-center gap-2">
+                                            <span className="material-symbols-outlined text-4xl text-slate-300">manage_search</span>
+                                            <p>No audit logs found for this period.</p>
+                                        </div>
                                     </td>
-                                    <td className="px-6 py-4 text-slate-500 text-sm italic">192.168.1.1 / Chrome (MacOS)</td>
-                                </tr>
-                                <tr className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-medium">2023-10-24 10:02:11</td>
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-mono font-bold">P-415***09</td>
-                                    <td className="px-6 py-4">
-                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                                            <span className="material-symbols-outlined !text-[14px] mr-1">medical_services</span>
-                                            Added Prescription
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-500 text-sm italic">192.168.1.1 / Chrome (MacOS)</td>
-                                </tr>
-                                <tr className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-medium">2023-10-23 14:45:05</td>
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-mono font-bold">P-112***77</td>
-                                    <td className="px-6 py-4">
-                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                                            <span className="material-symbols-outlined !text-[14px] mr-1">edit_square</span>
-                                            Updated Vitals
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-500 text-sm italic">172.16.25.4 / Nokenko App (iPad)</td>
-                                </tr>
-                                <tr className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-medium">2023-10-23 11:20:30</td>
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-mono font-bold">P-903***55</td>
-                                    <td className="px-6 py-4">
-                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
-                                            <span className="material-symbols-outlined !text-[14px] mr-1">visibility</span>
-                                            Viewed Records
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-500 text-sm italic">192.168.1.1 / Chrome (MacOS)</td>
-                                </tr>
-                                <tr className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-medium">2023-10-22 16:10:12</td>
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-mono font-bold">P-224***18</td>
-                                    <td className="px-6 py-4">
-                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
-                                            <span className="material-symbols-outlined !text-[14px] mr-1">verified_user</span>
-                                            Authorized Prescription
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-500 text-sm italic">192.168.1.1 / Chrome (MacOS)</td>
-                                </tr>
-                                <tr className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-medium">2023-10-22 08:30:45</td>
-                                    <td className="px-6 py-4 text-slate-600 text-sm font-mono font-bold">P-882***32</td>
-                                    <td className="px-6 py-4">
-                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
-                                            <span className="material-symbols-outlined !text-[14px] mr-1">visibility</span>
-                                            Viewed Records
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-500 text-sm italic">10.0.0.5 / Safari (iPhone)</td>
                                 </tr>
                             </tbody>
                         </table>

@@ -333,7 +333,7 @@ export const VitalsUploadPage = () => {
                     </div>
                     <div>
                         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Last Upload</p>
-                        <p className="text-sm font-bold text-slate-900">Oct 24, 2023</p>
+                        <p className="text-sm font-bold text-slate-900">Jan 24, 2026</p>
                     </div>
                 </div>
                 

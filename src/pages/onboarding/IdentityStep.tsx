@@ -1,18 +1,64 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export const IdentityStep = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     fullName: '',
+    email: '',
+    password: '',
     dob: '',
     gender: '',
-    nin: ''
+    nin: '',
+    photoDataUrl: '' // Added for PFP
   });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (file.size > 500 * 1024) { // 500KB limit
+        alert("Image must be smaller than 500KB");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({ ...prev, photoDataUrl: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Load saved data on mount
+  useEffect(() => {
+    const saved = sessionStorage.getItem('onboarding_data');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Only merge available fields to avoid overwriting state with older structure
+        setFormData(prev => ({ ...prev, ...parsed }));
+      } catch (e) {
+        console.error("Failed to parse saved onboarding data", e);
+      }
+    }
+  }, []);
+
+  // Save to storage on change
+  useEffect(() => {
+    if (formData.email || formData.fullName) {
+        // Merge with existing session storage to keep other steps' data
+        const currentStored = sessionStorage.getItem('onboarding_data');
+        const parsedStored = currentStored ? JSON.parse(currentStored) : {};
+        
+        sessionStorage.setItem('onboarding_data', JSON.stringify({
+            ...parsedStored,
+            ...formData
+        }));
+    }
+  }, [formData]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate('/onboarding/health-profile');
+    navigate('/onboarding/health-profile', { state: formData });
   };
 
   return (
@@ -56,6 +102,25 @@ export const IdentityStep = () => {
           {/* Form Card */}
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 mb-8">
             <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+              
+               {/* PFP Upload */}
+               <div className="flex flex-col items-center gap-3">
+                  <div className="relative w-24 h-24 rounded-full bg-slate-100 border-2 border-slate-200 flex items-center justify-center overflow-hidden group cursor-pointer hover:border-primary transition-colors">
+                     {formData.photoDataUrl ? (
+                        <img src={formData.photoDataUrl} alt="Preview" className="w-full h-full object-cover" />
+                     ) : (
+                        <span className="material-symbols-outlined text-4xl text-slate-300">add_a_photo</span>
+                     )}
+                     <input 
+                        type="file" 
+                        accept="image/*" 
+                        className="absolute inset-0 opacity-0 cursor-pointer" 
+                        onChange={handleFileChange}
+                     />
+                  </div>
+                  <span className="text-xs text-slate-500 font-bold uppercase tracking-wide">Upload Photo</span>
+               </div>
+
               {/* Full Name */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-slate-700 text-sm font-bold" htmlFor="fullName">Full Legal Name</label>
@@ -67,6 +132,35 @@ export const IdentityStep = () => {
                   type="text"
                   value={formData.fullName}
                   onChange={(e) => setFormData({...formData, fullName: e.target.value})}
+                />
+              </div>
+
+              {/* Email */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-slate-700 text-sm font-bold" htmlFor="email">Email Address</label>
+                <input 
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                  id="email" 
+                  placeholder="john@example.com" 
+                  required 
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({...formData, email: e.target.value})}
+                />
+              </div>
+
+              {/* Password */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-slate-700 text-sm font-bold" htmlFor="password">Create Password</label>
+                <input 
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                  id="password" 
+                  placeholder="••••••••" 
+                  required 
+                  type="password"
+                  minLength={6}
+                  value={formData.password}
+                  onChange={(e) => setFormData({...formData, password: e.target.value})}
                 />
               </div>
 

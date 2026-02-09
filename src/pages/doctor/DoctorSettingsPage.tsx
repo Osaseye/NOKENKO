@@ -36,15 +36,15 @@ export const DoctorSettingsPage = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4">
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">First Name</p>
-                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue="Jane"/>
+                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue=""/>
                             </label>
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Last Name</p>
-                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue="Smith"/>
+                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue=""/>
                             </label>
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Medical License Number</p>
-                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue="LIC-99283-X"/>
+                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue=""/>
                             </label>
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Specialty</p>

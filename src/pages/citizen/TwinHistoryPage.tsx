@@ -1,18 +1,28 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const versionsList = [
-    { id: 'v3.0', date: 'Today, 10:42 AM', label: 'Blood Work Results Added', isCurrent: true },
-    { id: 'v2.9', date: 'Yesterday, 4:15 PM', label: 'Medication Adherence Log Updated', isCurrent: false },
-    { id: 'v2.4', date: 'Oct 24, 2023', label: 'Vitals Log - Blood Pressure Update', isCurrent: false },
-    { id: 'v1.0', date: 'Oct 10, 2023', label: 'Initial Profile Creation', isCurrent: false },
-];
+import { useTwin } from '@/hooks/useTwin';
+import { format } from 'date-fns';
 
 export const TwinHistoryPage = () => {
     const navigate = useNavigate();
+    const { twin, loading } = useTwin();
     const [showExportModal, setShowExportModal] = useState(false);
     const [showCompareModal, setShowCompareModal] = useState(false);
-    const [selectedVersions, setSelectedVersions] = useState<string[]>([]);
+    const [selectedVersions, setSelectedVersions] = useState<string[]>([]); // Storing ISO dates as IDs
+
+    // Transform Twin History into proper schema
+    // History entries: { date, score, status, event }
+    const versionsList = useMemo(() => {
+        if (!twin?.history) return [];
+        return twin.history.map((entry: any, index: number) => ({
+            id: entry.date,
+            date: format(new Date(entry.date), 'MMM d, yyyy HH:mm'),
+            label: entry.event || 'System Update',
+            score: entry.score,
+            status: entry.status,
+            isCurrent: index === twin.history.length - 1
+        })).reverse(); // Newest first
+    }, [twin]);
 
     const handleExport = () => {
         setShowExportModal(true);
@@ -53,14 +63,10 @@ export const TwinHistoryPage = () => {
                             <h1 className="text-[#0f121a] text-3xl font-bold leading-tight tracking-tight">Digital Twin Version History</h1>
                             <div className="flex items-center gap-3 text-slate-500 text-sm">
                                 <span className="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded text-xs font-medium uppercase tracking-wider text-slate-600">
-                                    Patient ID: #NG-8392-LKA
+                                    Patient ID: --
                                 </span>
                                 <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
-                                <span className="font-medium">Segun Adebayo</span>
-                                <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
-                                <span className="text-secondary flex items-center gap-1 font-medium">
-                                    <span className="material-symbols-outlined text-secondary" style={{ fontSize: '16px' }}>verified</span> Verified
-                                </span>
+                                <span className="font-medium">--</span>
                             </div>
                         </div>
                         <div className="flex gap-3">
@@ -99,162 +105,44 @@ export const TwinHistoryPage = () => {
                                         <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>expand_more</span>
                                     </button>
                                 </div>
-                                <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">Showing all 4 versions</span>
+                                <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">Showing 0 versions</span>
                             </div>
 
                             {/* Timeline */}
-                            <div className="relative pl-4">
-                                {/* Vertical Line */}
-                                <div className="absolute left-[34px] top-6 bottom-6 w-0.5 bg-slate-200"></div>
-                                {/* Timeline Items */}
-                                <div className="flex flex-col gap-8">
-                                    {/* Item 1: Current */}
-                                    <div className="relative group">
-                                        <div className="grid grid-cols-[60px_1fr] gap-x-6">
-                                            {/* Icon/Node */}
-                                            <div className="flex flex-col items-center pt-1 z-10">
-                                                <div className="size-10 rounded-full bg-white border-2 border-secondary flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-200">
-                                                    <span className="material-symbols-outlined text-secondary" style={{ fontSize: '24px' }}>check_circle</span>
+                            <div className="relative pl-4 min-h-[300px] flex flex-col items-start gap-4 text-slate-500">
+                                 {loading ? (
+                                    <p>Loading History...</p>
+                                 ) : versionsList.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center w-full py-12">
+                                        <span className="material-symbols-outlined text-4xl mb-2 text-slate-300">history</span>
+                                        <p className="font-medium">No version history available</p>
+                                        <p className="text-sm">Digital twin snapshots will appear here.</p>
+                                    </div>
+                                 ) : (
+                                    versionsList.map((v) => (
+                                        <div key={v.id} className="w-full bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-bold text-slate-900">{v.label}</span>
+                                                    {v.isCurrent && <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">LATEST</span>}
                                                 </div>
+                                                <div className="text-xs text-slate-500 mt-1">{v.date}</div>
                                             </div>
-                                            {/* Card */}
-                                            <div className="flex flex-col bg-white rounded-xl border border-secondary/30 shadow-sm hover:shadow-md transition-shadow p-5 relative overflow-hidden">
-                                                <div className="absolute top-0 right-0 p-3">
-                                                    <span className="bg-secondary/10 text-secondary text-xs font-bold px-2 py-1 rounded uppercase tracking-wider">Current</span>
+                                            <div className="flex items-center gap-4">
+                                                <div className="text-right">
+                                                    <div className="text-xs text-slate-400">Score</div>
+                                                    <div className="font-bold text-lg text-slate-900">{v.score}</div>
                                                 </div>
-                                                <div className="flex flex-wrap justify-between items-start gap-4 mb-3">
-                                                    <div>
-                                                        <div className="flex items-center gap-3 mb-1">
-                                                            <h3 className="text-[#0f121a] text-lg font-bold">v3.0</h3>
-                                                            <span className="text-slate-400 text-sm font-medium flex items-center gap-1">
-                                                                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>schedule</span> Today, 10:42 AM
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-slate-900 font-medium">Blood Work Results Added</p>
-                                                    </div>
-                                                </div>
-                                                <div className="bg-slate-50 rounded-lg p-3 mb-4">
-                                                    <ul className="space-y-2">
-                                                        <li className="flex items-start gap-2 text-sm text-slate-600">
-                                                            <span className="material-symbols-outlined text-green-500 mt-0.5" style={{ fontSize: '16px' }}>add_circle</span>
-                                                            <span>New Lipid Panel results integrated from LabCorp.</span>
-                                                        </li>
-                                                        <li className="flex items-start gap-2 text-sm text-slate-600">
-                                                            <span className="material-symbols-outlined text-blue-500 mt-0.5" style={{ fontSize: '16px' }}>update</span>
-                                                            <span>Updated metabolic profile trends.</span>
-                                                        </li>
-                                                    </ul>
-                                                </div>
-                                                <div className="flex gap-3 pt-2 border-t border-slate-100">
-                                                    <button className="text-primary text-sm font-semibold hover:underline flex items-center gap-1">
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>visibility</span> View Snapshot
-                                                    </button>
-                                                    <button onClick={() => navigate('/twin/compare')} className="text-slate-500 hover:text-slate-700 text-sm font-medium flex items-center gap-1">
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>compare</span> Compare
-                                                    </button>
+                                                <div className="text-right px-4 border-l border-slate-100">
+                                                    <div className="text-xs text-slate-400">Status</div>
+                                                    <div className={`font-medium ${
+                                                        v.status === 'Normal' ? 'text-green-600' : 'text-amber-600'
+                                                    }`}>{v.status}</div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    {/* Item 2 */}
-                                    <div className="relative group">
-                                        <div className="grid grid-cols-[60px_1fr] gap-x-6">
-                                            <div className="flex flex-col items-center pt-1 z-10">
-                                                <div className="size-10 rounded-full bg-white border-2 border-slate-300 flex items-center justify-center shadow-sm group-hover:border-primary transition-colors">
-                                                    <span className="material-symbols-outlined text-slate-500 group-hover:text-primary transition-colors" style={{ fontSize: '20px' }}>medication</span>
-                                                </div>
-                                            </div>
-                                            <div className="flex flex-col bg-white rounded-xl border border-slate-200 p-5 hover:border-primary/30 transition-colors">
-                                                <div className="flex flex-wrap justify-between items-start gap-4 mb-3">
-                                                    <div>
-                                                        <div className="flex items-center gap-3 mb-1">
-                                                            <h3 className="text-[#0f121a] text-lg font-semibold">v2.9</h3>
-                                                            <span className="text-slate-400 text-sm font-medium flex items-center gap-1">
-                                                                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>schedule</span> Yesterday, 4:15 PM
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-slate-900 font-medium">Medication Adherence Log Updated</p>
-                                                    </div>
-                                                </div>
-                                                <p className="text-sm text-slate-600 mb-4 line-clamp-2">
-                                                    Patient confirmed daily intake of Metformin. Dosage adjustment note added by Dr. Okonkwo.
-                                                </p>
-                                                <div className="flex gap-3 pt-2 border-t border-slate-100">
-                                                    <button className="text-slate-600 hover:text-primary text-sm font-medium flex items-center gap-1 transition-colors">
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>visibility</span> View Snapshot
-                                                    </button>
-                                                    <button className="text-slate-500 hover:text-slate-700 text-sm font-medium flex items-center gap-1">
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>restore</span> Restore
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Item 3 */}
-                                    <div className="relative group">
-                                        <div className="grid grid-cols-[60px_1fr] gap-x-6">
-                                            <div className="flex flex-col items-center pt-1 z-10">
-                                                <div className="size-10 rounded-full bg-white border-2 border-slate-300 flex items-center justify-center shadow-sm group-hover:border-primary transition-colors">
-                                                    <span className="material-symbols-outlined text-slate-500 group-hover:text-primary transition-colors" style={{ fontSize: '20px' }}>monitor_heart</span>
-                                                </div>
-                                            </div>
-                                            <div className="flex flex-col bg-white rounded-xl border border-slate-200 p-5 hover:border-primary/30 transition-colors">
-                                                <div className="flex flex-wrap justify-between items-start gap-4 mb-3">
-                                                    <div>
-                                                        <div className="flex items-center gap-3 mb-1">
-                                                            <h3 className="text-[#0f121a] text-lg font-semibold">v2.4</h3>
-                                                            <span className="text-slate-400 text-sm font-medium flex items-center gap-1">
-                                                                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>schedule</span> Oct 24, 2023
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-slate-900 font-medium">Vitals Log - Blood Pressure Update</p>
-                                                    </div>
-                                                </div>
-                                                <p className="text-sm text-slate-600 mb-4">
-                                                    Routine checkup data synced from wearable device. BP: 120/80 mmHg. Heart Rate: 72 bpm.
-                                                </p>
-                                                <div className="flex gap-3 pt-2 border-t border-slate-100">
-                                                    <button className="text-slate-600 hover:text-primary text-sm font-medium flex items-center gap-1 transition-colors">
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>visibility</span> View Snapshot
-                                                    </button>
-                                                    <button onClick={() => navigate('/twin/compare')} className="text-slate-500 hover:text-slate-700 text-sm font-medium flex items-center gap-1">
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>compare</span> Compare
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Item 4: Initial */}
-                                    <div className="relative group">
-                                        <div className="grid grid-cols-[60px_1fr] gap-x-6">
-                                            <div className="flex flex-col items-center pt-1 z-10">
-                                                <div className="size-10 rounded-full bg-slate-100 border-2 border-slate-300 flex items-center justify-center shadow-sm">
-                                                    <span className="material-symbols-outlined text-slate-400" style={{ fontSize: '20px' }}>flag</span>
-                                                </div>
-                                            </div>
-                                            <div className="flex flex-col bg-slate-50 rounded-xl border border-dashed border-slate-300 p-5 opacity-80 hover:opacity-100 transition-opacity">
-                                                <div className="flex flex-wrap justify-between items-start gap-4 mb-3">
-                                                    <div>
-                                                        <div className="flex items-center gap-3 mb-1">
-                                                            <h3 className="text-slate-600 text-lg font-semibold">v1.0</h3>
-                                                            <span className="text-slate-400 text-sm font-medium flex items-center gap-1">
-                                                                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>schedule</span> Oct 10, 2023
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-slate-700 font-medium">Initial Profile Creation</p>
-                                                    </div>
-                                                    <span className="bg-slate-200 text-slate-500 text-xs font-bold px-2 py-1 rounded uppercase tracking-wider">Archived</span>
-                                                </div>
-                                                <p className="text-sm text-slate-500">
-                                                    Digital Twin initialized. Base demographics and historical records imported from national database.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                                    ))
+                                 )}
                             </div>
                         </div>
 
@@ -268,18 +156,11 @@ export const TwinHistoryPage = () => {
                                 <div className="flex flex-col gap-4 relative z-10">
                                     <div>
                                         <p className="text-blue-200 text-sm mb-1">Total Versions</p>
-                                        <p className="text-3xl font-bold">14</p>
+                                        <p className="text-3xl font-bold">{versionsList.length}</p>
                                     </div>
                                     <div>
                                         <p className="text-blue-200 text-sm mb-1">Last Synced</p>
-                                        <p className="text-lg font-medium">10 mins ago</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-blue-200 text-sm mb-1">Data Storage</p>
-                                        <div className="w-full bg-blue-900/40 rounded-full h-2 mt-2 mb-1">
-                                            <div className="bg-secondary h-2 rounded-full" style={{ width: '35%' }}></div>
-                                        </div>
-                                        <p className="text-xs text-blue-200">35% of 5GB used</p>
+                                        <p className="text-lg font-medium">{versionsList[0]?.date || '--'}</p>
                                     </div>
                                 </div>
                             </div>
@@ -368,22 +249,30 @@ export const TwinHistoryPage = () => {
                                 >
                                     <div className="flex flex-col">
                                         <div className="flex items-center gap-2">
-                                            <span className="font-semibold text-sm text-slate-700">{version.id}</span>
+                                            <span className="font-semibold text-sm text-slate-700">{version.date}</span>
                                             {version.isCurrent && (
                                                 <span className="text-[10px] font-bold bg-green-100 text-green-700 px-1.5 py-0.5 rounded">Current</span>
                                             )}
                                         </div>
-                                        <span className="text-xs text-slate-500">{version.date}</span>
+                                        <span className="text-xs text-slate-500">{version.label}</span>
                                     </div>
-                                    <div className={`
-                                        w-5 h-5 rounded-full border flex items-center justify-center
-                                        ${selectedVersions.includes(version.id)
-                                            ? 'bg-primary border-primary text-white'
-                                            : 'bg-white border-slate-300'}
-                                    `}>
-                                        {selectedVersions.includes(version.id) && (
-                                            <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>check</span>
-                                        )}
+                                    <div className="flex items-center gap-3">
+                                         <span className={`text-xs font-bold px-2 py-0.5 rounded ${
+                                            version.status === 'Normal' ? 'bg-green-100 text-green-700' : 
+                                            version.status === 'Attention' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
+                                         }`}>
+                                            {version.score}
+                                         </span>
+                                        <div className={`
+                                            w-5 h-5 rounded-full border flex items-center justify-center
+                                            ${selectedVersions.includes(version.id)
+                                                ? 'bg-primary border-primary text-white'
+                                                : 'bg-white border-slate-300'}
+                                        `}>
+                                            {selectedVersions.includes(version.id) && (
+                                                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>check</span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             ))}

@@ -38,6 +38,7 @@ import { DoctorSupportPage } from '@/pages/doctor/DoctorSupportPage';
 import { EmergencyProfilePage } from '@/pages/citizen/EmergencyProfilePage';
 import { QrScanPage } from '@/pages/citizen/QrScanPage';
 import { PageLoader } from '@/components/common/PageLoader';
+import { Toaster } from 'react-hot-toast';
 
 // Lazy Load Landing Page for branded loading experience
 const LandingPage = React.lazy(() => import('@/pages/public/LandingPage'));
@@ -47,7 +48,9 @@ function App() {
     <Router>
       <AuthProvider>
         <Suspense fallback={<PageLoader />}>
+            <Toaster position="top-right" />
             <Routes>
+
             <Route path="/" element={<LandingPage />} />
             <Route path="/auth/role-selection" element={<RoleSelectionPage />} />
           <Route path="/auth/provider-login" element={<ProviderLoginPage />} />

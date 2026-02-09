@@ -47,33 +47,14 @@ export const AiAssistantPage = () => {
 
         // Simulate AI response (mock)
         setTimeout(() => {
-            if (inputText.toLowerCase().includes('hba1c')) {
-                setMessages(prev => [
-                    ...prev,
-                    {
-                        role: 'assistant',
-                        content: `**HbA1c** (Hemoglobin A1c) is a common blood test that measures your average blood sugar levels over the past 3 months.
-                        \n• Think of it as a "long-term memory" of your sugar levels, unlike a daily finger-prick test which is just a snapshot.
-                        \n• It helps doctors understand if you are at risk for diabetes or how well you are managing it.
-                        `,
-                        isContext: false,
-                        contextData: {
-                            source: "Lagos General Hospital (Oct 12)",
-                            value: "5.7%",
-                            analysis: "This is generally considered within the normal range, but very close to the pre-diabetes range."
-                        }
-                    }
-                ]);
-            } else {
-                 setMessages(prev => [
-                    ...prev,
-                     {
-                        role: 'assistant',
-                        content: "I'm processing your request using your unified health record. (This is a demo response).",
-                        isContext: false
-                    }
-                 ]);
-            }
+            setMessages(prev => [
+                ...prev,
+                {
+                    role: 'assistant',
+                    content: "System initialized. Waiting for backend connection to process queries against real health records.",
+                    isContext: false
+                }
+            ]);
         }, 1000);
     };
 

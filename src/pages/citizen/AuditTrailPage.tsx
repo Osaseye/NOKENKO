@@ -43,7 +43,7 @@ export const AuditTrailPage = () => {
                     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-slate-500 mb-1">Total Activities</p>
-                            <p className="text-3xl font-bold text-slate-800">1,204</p>
+                            <p className="text-3xl font-bold text-slate-800">0</p>
                         </div>
                         <div className="h-12 w-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
                             <span className="material-symbols-outlined">analytics</span>
@@ -52,7 +52,7 @@ export const AuditTrailPage = () => {
                     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-slate-500 mb-1">Last Update</p>
-                            <p className="text-xl font-bold text-slate-800">12 mins ago</p>
+                            <p className="text-xl font-bold text-slate-800">--</p>
                         </div>
                         <div className="h-12 w-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
                             <span className="material-symbols-outlined">update</span>
@@ -61,7 +61,7 @@ export const AuditTrailPage = () => {
                     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-slate-500 mb-1">Access Requests</p>
-                            <p className="text-3xl font-bold text-slate-800">3</p>
+                            <p className="text-3xl font-bold text-slate-800">0</p>
                         </div>
                         <div className="h-12 w-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
                             <span className="material-symbols-outlined">vpn_key</span>
@@ -82,7 +82,7 @@ export const AuditTrailPage = () => {
                     <div className="flex items-center gap-3">
                         <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 hover:bg-slate-50 transition-colors">
                             <span className="material-symbols-outlined text-[18px] text-slate-400">date_range</span>
-                            Oct 2023 - Nov 2023
+                            Dec 2025 - Jan 2026
                         </button>
                         <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 hover:bg-slate-50 transition-colors">
                             <span className="material-symbols-outlined text-[18px] text-slate-400">download</span>
@@ -167,80 +167,4 @@ export const AuditTrailPage = () => {
     );
 };
 
-const auditLogs = [
-    {
-        date: 'Oct 24, 2023',
-        time: '14:32 PM',
-        initials: 'AO',
-        name: 'Dr. Amara Okafor',
-        role: 'Cardiologist',
-        roleClass: 'bg-blue-100 text-blue-800',
-        avatarClass: 'bg-blue-100 text-blue-600 border-blue-200',
-        actionIcon: 'add_circle',
-        actionIconClass: 'text-emerald-500',
-        actionName: 'Added Record',
-        details: 'ECG Report Results',
-        subDetails: 'ID: #REC-9921-A',
-        pending: false
-    },
-    {
-        date: 'Oct 24, 2023',
-        time: '09:15 AM',
-        initials: 'JD',
-        name: 'John Doe',
-        role: 'Patient (You)',
-        roleClass: 'bg-emerald-100 text-emerald-800',
-        avatarClass: 'bg-emerald-100 text-emerald-600 border-emerald-200',
-        actionIcon: 'edit',
-        actionIconClass: 'text-amber-500',
-        actionName: 'Updated Profile',
-        details: 'Emergency Contact Info',
-        subDetails: 'Field: Phone Number',
-        pending: false
-    },
-    {
-        date: 'Oct 23, 2023',
-        time: '22:00 PM',
-        initials: 'SYS',
-        name: 'System Protocol',
-        role: 'Automated',
-        roleClass: 'bg-slate-100 text-slate-800',
-        avatarClass: 'bg-slate-100 text-slate-600 border-slate-200',
-        actionIcon: 'backup',
-        actionIconClass: 'text-purple-500',
-        actionName: 'Data Backup',
-        details: 'Daily Encrypted Snapshot',
-        subDetails: 'Size: 4.2MB',
-        pending: false
-    },
-    {
-        date: 'Oct 23, 2023',
-        time: '11:45 AM',
-        initials: 'IK',
-        name: 'Dr. Ibrahim Kalu',
-        role: 'General Practitioner',
-        roleClass: 'bg-blue-100 text-blue-800',
-        avatarClass: 'bg-blue-100 text-blue-600 border-blue-200',
-        actionIcon: 'visibility',
-        actionIconClass: 'text-blue-500',
-        actionName: 'Viewed History',
-        details: 'Past Prescription Log',
-        subDetails: 'Session ID: 8821-XyZ',
-        pending: false
-    },
-    {
-        date: 'Oct 22, 2023',
-        time: '16:20 PM',
-        initials: 'LM',
-        name: 'Lagos Medical Lab',
-        role: 'Third Party',
-        roleClass: 'bg-indigo-100 text-indigo-800',
-        avatarClass: 'bg-indigo-100 text-indigo-600 border-indigo-200',
-        actionIcon: 'vpn_key_alert',
-        actionIconClass: 'text-amber-500',
-        actionName: 'Access Requested',
-        details: 'Upload Blood Test Results',
-        subDetails: '',
-        pending: true
-    }
-];
+const auditLogs: any[] = [];

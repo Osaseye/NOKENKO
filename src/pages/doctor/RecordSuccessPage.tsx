@@ -11,7 +11,7 @@ export const RecordSuccessPage = () => {
                 <div className="flex flex-wrap gap-2 py-4 mb-4">
                     <Link to="/doctor/patients" className="text-[#4e7f97] text-sm font-medium leading-normal hover:text-primary transition-colors">Patients</Link>
                     <span className="text-[#4e7f97] text-sm font-medium leading-normal">/</span>
-                    <Link to={`/doctor/patients/${id}`} className="text-[#4e7f97] text-sm font-medium leading-normal hover:text-primary transition-colors">P-{id || '8823'}</Link>
+                    <Link to={`/doctor/patients/${id}`} className="text-[#4e7f97] text-sm font-medium leading-normal hover:text-primary transition-colors">P-{id || '--'}</Link>
                     <span className="text-[#4e7f97] text-sm font-medium leading-normal">/</span>
                     <span className="text-[#0e171b] text-sm font-medium leading-normal">Submission Success</span>
                 </div>

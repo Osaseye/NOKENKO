@@ -1,17 +1,25 @@
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 
 export const OnboardingSuccess = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { width, height } = useWindowSize();
+  const [data, setData] = useState<any>(null);
+
+  useEffect(() => {
+    if (location.state) {
+        setData(location.state);
+    }
+  }, [location]);
 
   useEffect(() => {
     // Longer timeout to enjoy the success state
     const timer = setTimeout(() => {
       navigate('/dashboard');
-    }, 5000);
+    }, 8000); // 8 seconds
     return () => clearTimeout(timer);
   }, [navigate]);
 
@@ -74,9 +82,9 @@ export const OnboardingSuccess = () => {
                     <div className="relative">
                         <div 
                         className="w-20 h-20 rounded-2xl bg-cover bg-center border-2 border-slate-100 shadow-sm bg-slate-200"
-                        style={{ backgroundImage: 'url("https://randomuser.me/api/portraits/men/32.jpg")' }}
+                        style={{ backgroundImage: `url("${data?.photo || 'https://randomuser.me/api/portraits/men/32.jpg'}")` }}
                         >
-                            <span className="material-symbols-outlined text-4xl text-slate-300 absolute inset-0 m-auto flex items-center justify-center -z-10">person</span>
+                             {!data?.photo && <span className="material-symbols-outlined text-4xl text-slate-300 absolute inset-0 m-auto flex items-center justify-center -z-10">person</span>}
                         </div>
                         <div className="absolute -bottom-2 -right-2 bg-white rounded-full p-1 border border-slate-200 shadow-sm">
                              <span className="material-symbols-outlined text-[18px] text-blue-500 align-middle">verified</span>
@@ -84,8 +92,8 @@ export const OnboardingSuccess = () => {
                     </div>
                     
                     <div>
-                        <h3 className="text-xl font-bold text-slate-900 leading-tight mb-0.5">Segun Adebayo</h3>
-                        <p className="text-slate-400 font-mono text-xs tracking-wider mb-2">NOK-8291-002</p>
+                        <h3 className="text-xl font-bold text-slate-900 leading-tight mb-0.5">{data?.name || 'New User'}</h3>
+                        <p className="text-slate-400 font-mono text-xs tracking-wider mb-2">{data?.id || 'NOK-PENDING'}</p>
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600 uppercase tracking-tight border border-blue-100">Patient Account</span>
                     </div>
                 </div>

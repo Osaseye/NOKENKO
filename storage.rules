@@ -1,0 +1,35 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Profile Images: users/{userId}/profile.jpg
+    match /users/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId)
+                   && request.resource.size < 5 * 1024 * 1024 // Max 5MB
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Medical Records: records/{userId}/{recordId}/{fileName}
+    match /records/{userId}/{allPaths=**} {
+        allow read: if isOwner(userId); // Or if doctor with access
+        allow write: if isOwner(userId) 
+                     && request.resource.size < 20 * 1024 * 1024; // Max 20MB
+    }
+  }
+}

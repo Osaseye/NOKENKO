@@ -1,23 +1,97 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
+import { useAuth } from '@/context/AuthContext';
+import { useTwin } from '@/hooks/useTwin';
+import { getPendingRequestsForPatient, respondToAccessRequest } from '@/services/db/doctorService';
+import type { AccessRequest } from '@/services/db/doctorService';
+import toast from 'react-hot-toast';
 
 export const DashboardPage = () => {
-  const [twinGender, setTwinGender] = useState<'male' | 'female'>('male');
+  const { currentUser } = useAuth();
+  const { twin, loading: twinLoading } = useTwin();
+  
+  // Track previous requests to only toast new ones
+  const prevRequestsRef = useRef<Set<string>>(new Set());
 
-  // Toggle Twin Gender animation
   useEffect(() => {
-    const interval = setInterval(() => {
-        setTwinGender(prev => prev === 'male' ? 'female' : 'male');
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
+      if (!currentUser?.uid) return;
+      const unsubscribe = getPendingRequestsForPatient(currentUser.uid, (requests) => {
+          // Check for new requests
+          const currentIds = new Set(requests.map(r => r.id!));
+          
+          requests.forEach(req => {
+              if (req.id && !prevRequestsRef.current.has(req.id)) {
+                  // This is a new request - trigger Toast
+                  triggerAccessToast(req);
+              }
+          });
+          
+          prevRequestsRef.current = currentIds;
+      });
+      return () => unsubscribe();
+  }, [currentUser?.uid]);
+
+  const triggerAccessToast = (req: AccessRequest) => {
+      toast((t) => (
+          <div className="flex flex-col gap-3 min-w-[300px]">
+              <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined">local_hospital</span>
+                  </div>
+                  <div>
+                      <h4 className="font-bold text-slate-900 leading-tight">Access Request Received</h4>
+                      <p className="text-sm text-slate-500">{req.doctorName || 'A Doctor'} is requesting access.</p>
+                  </div>
+              </div>
+              <div className="flex gap-2 w-full mt-1">
+                  <button 
+                      onClick={() => {
+                          respondToAccessRequest(req.id!, false);
+                          toast.dismiss(t.id);
+                      }}
+                      className="flex-1 px-4 py-2 rounded-lg text-slate-600 font-bold text-xs bg-slate-100 hover:bg-slate-200"
+                  >
+                      Deny
+                  </button>
+                  <button 
+                      onClick={() => {
+                          respondToAccessRequest(req.id!, true);
+                          toast.success("Access Granted");
+                          toast.dismiss(t.id);
+                      }}
+                      className="flex-1 px-4 py-2 rounded-lg text-white font-bold text-xs bg-blue-600 hover:bg-blue-700 shadow-sm"
+                  >
+                      Allow Access
+                  </button>
+              </div>
+          </div>
+      ), {
+          duration: Infinity, // Important: Don't auto-dismiss until action taken
+          position: 'top-center',
+          style: {
+              background: '#fff',
+              padding: '16px',
+              borderRadius: '16px',
+              boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+          }
+      });
+  };
+
+  // Determine display gender (default to male if loading or not set)
+
+  const displayGender = twin?.attributes?.gender === 'female' ? 'female' : 'male';
 
   return (
     <div className="flex-1 min-h-full">
+      {/* Access Requests are now handled via Toasts */}
+
       {/* Header Section */}
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900">Good morning, Oluwaseun</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
+            Good morning, {currentUser?.displayName?.split(' ')[0] || 'User'}
+          </h1>
           <p className="text-slate-500 mt-1">Here is your daily health overview.</p>
         </div>
         <div className="flex items-center gap-3">
@@ -34,6 +108,7 @@ export const DashboardPage = () => {
       </div>
 
       {/* Alert Banner */}
+      {/* 
       <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-8 flex items-start space-x-3 shadow-sm">
         <span className="material-symbols-outlined text-blue-600 mt-0.5">info</span>
         <div className="flex-1">
@@ -45,7 +120,8 @@ export const DashboardPage = () => {
         <button className="text-blue-500 hover:text-blue-700 transition-colors">
           <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
-      </div>
+      </div> 
+      */}
 
       {/* Main Grid: Twin & Visit */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
@@ -82,24 +158,27 @@ export const DashboardPage = () => {
 
             {/* Twin Animation Visualization */}
             <div className="flex items-center justify-center md:justify-end min-h-[300px] md:w-64">
-               <div className="relative w-full h-full flex items-center justify-center scale-90 origin-right transition-all duration-1000">
-                  <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent z-10 opacity-50"></div>
-                  <DigitalTwin 
-                      type="anterior" 
-                      gender={twinGender} 
-                      height={320}
-                      highlightedMuscles={[
-                        { name: 'chest', value: 1 }, 
-                        { name: 'abs', value: 2 },
-                        { name: 'quadriceps', value: 1 }
-                      ]}
-                  />
-                  
-                  {/* Floating Status Dots Overlay */}
-                  <div className="absolute top-10 right-0 bg-white shadow-md p-1.5 rounded-lg border border-slate-100 animate-bounce z-20" style={{ animationDuration: '3s' }}>
-                    <span className="block w-2 h-2 bg-green-500 rounded-full"></span>
-                  </div>
-               </div>
+               {twinLoading ? (
+                   <div className="flex flex-col items-center justify-center gap-2 h-full w-full">
+                        <span className="w-6 h-6 border-2 border-primary/20 border-t-primary rounded-full animate-spin"></span>
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Loading...</span>
+                   </div>
+               ) : (
+                   <div className="relative w-full h-full flex items-center justify-center scale-90 origin-right transition-all duration-1000">
+                      <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent z-10 opacity-50"></div>
+                      <DigitalTwin 
+                          type="anterior" 
+                          gender={displayGender} 
+                          height={320}
+                          highlightedMuscles={[]}
+                      />
+                      
+                      {/* Floating Status Dots Overlay */}
+                      <div className="absolute top-10 right-0 bg-white shadow-md p-1.5 rounded-lg border border-slate-100 animate-bounce z-20" style={{ animationDuration: '3s' }}>
+                        <span className="block w-2 h-2 bg-green-500 rounded-full"></span>
+                      </div>
+                   </div>
+               )}
             </div>
           </div>
         </div>
@@ -111,6 +190,12 @@ export const DashboardPage = () => {
             <a className="text-xs font-bold text-primary hover:underline uppercase tracking-wide cursor-pointer">View All</a>
           </div>
           
+          <div className="flex-1 flex flex-col items-center justify-center text-slate-400 py-8">
+               <span className="material-symbols-outlined text-4xl mb-2">event_busy</span>
+               <p className="text-sm font-medium">No recent visits</p>
+          </div>
+          
+          {/* 
           <div className="flex-1 flex flex-col">
             <div className="flex items-center space-x-3 mb-6 bg-slate-50 p-3 rounded-xl border border-slate-100">
               <div className="h-10 w-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400">
@@ -125,7 +210,7 @@ export const DashboardPage = () => {
             <div className="space-y-3 mb-6">
               <div className="flex justify-between text-sm border-b border-slate-50 pb-2">
                 <span className="text-slate-500">Date</span>
-                <span className="font-medium text-slate-700">Oct 14, 2023</span>
+                <span className="font-medium text-slate-700">Jan 14, 2026</span>
               </div>
               <div className="flex justify-between text-sm border-b border-slate-50 pb-2">
                 <span className="text-slate-500">Reason</span>
@@ -142,6 +227,7 @@ export const DashboardPage = () => {
              <span className="material-symbols-outlined text-[18px]">download</span>
              Download Report
           </button>
+          */}
         </div>
       </div>
 
@@ -158,13 +244,13 @@ export const DashboardPage = () => {
             <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Heart Rate</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">72</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">--</span>
             <span className="text-sm text-slate-400 font-medium mb-1">bpm</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full bg-red-500 w-2/3 rounded-full"></div>
+            <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
-          <p className="text-xs text-slate-400 mt-2 font-medium">Normal range</p>
+          <p className="text-xs text-slate-400 mt-2 font-medium">No data</p>
         </div>
 
         {/* Blood Pressure */}
@@ -176,13 +262,13 @@ export const DashboardPage = () => {
              <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Blood Pressure</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">118/78</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">--/--</span>
             <span className="text-sm text-slate-400 font-medium mb-1">mmHg</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full bg-blue-500 w-3/4 rounded-full"></div>
+            <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
-           <p className="text-xs text-slate-400 mt-2 font-medium">Optimal</p>
+           <p className="text-xs text-slate-400 mt-2 font-medium">No data</p>
         </div>
 
         {/* SpO2 */}
@@ -194,13 +280,13 @@ export const DashboardPage = () => {
              <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">SpO2</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">98</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">--</span>
             <span className="text-sm text-slate-400 font-medium mb-1">%</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full bg-teal-500 w-[98%] rounded-full"></div>
+            <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
-           <p className="text-xs text-slate-400 mt-2 font-medium">Excellent</p>
+           <p className="text-xs text-slate-400 mt-2 font-medium">No data</p>
         </div>
 
         {/* Weight */}
@@ -212,12 +298,21 @@ export const DashboardPage = () => {
              <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Weight</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">74.5</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">{twin?.attributes?.weight || '--'}</span>
             <span className="text-sm text-slate-400 font-medium mb-1">kg</span>
           </div>
-          <div className="mt-3 flex items-center space-x-1 text-xs text-green-600 bg-green-50 w-max px-2 py-1 rounded-lg font-bold">
-            <span className="material-symbols-outlined text-[14px]">trending_down</span>
-            <span>-0.5kg this month</span>
+          <div className="mt-3 flex items-center space-x-1 text-xs text-slate-400 bg-slate-50 w-max px-2 py-1 rounded-lg font-bold">
+            {twin?.attributes?.weight ? (
+                 <>
+                    <span className="material-symbols-outlined text-[14px] text-green-500">check_circle</span>
+                    <span className="text-slate-600">Recorded</span>
+                 </>
+            ) : (
+                <>
+                    <span className="material-symbols-outlined text-[14px]">remove</span>
+                    <span>No data</span>
+                </>
+            )}
           </div>
         </div>
 

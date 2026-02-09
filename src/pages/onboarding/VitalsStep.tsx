@@ -1,13 +1,53 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export const VitalsStep = () => {
     const navigate = useNavigate();
-    const [genotype, setGenotype] = useState('');
-  
+    const location = useLocation();
+
+    const getInitialData = () => {
+        const stored = sessionStorage.getItem('onboarding_data');
+        if (stored) return JSON.parse(stored);
+        return location.state || {};
+    };
+
+    const previousData = getInitialData();
+
+    const [genotype, setGenotype] = useState(previousData.vitals?.genotype || '');
+    const [bloodType, setBloodType] = useState(previousData.vitals?.bloodType || '');
+    const [height, setHeight] = useState(previousData.vitals?.height || '');
+    const [weight, setWeight] = useState(previousData.vitals?.weight || '');
+    const [emergencyContact, setEmergencyContact] = useState(previousData.emergencyContact || { name: '', phone: '', relation: '' });
+
+    // Persist
+    useEffect(() => {
+        if(height || weight) {
+            const currentStored = sessionStorage.getItem('onboarding_data');
+            const parsedStored = currentStored ? JSON.parse(currentStored) : {};
+            
+            sessionStorage.setItem('onboarding_data', JSON.stringify({
+                ...parsedStored,
+                vitals: { height: Number(height), weight: Number(weight), genotype, bloodType },
+                emergencyContact
+            }));
+        }
+    }, [height, weight, genotype, bloodType, emergencyContact]);
+
     const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
-      navigate('/onboarding/consent');
+      
+      const currentData = {
+        ...previousData,
+        vitals: {
+            height: Number(height),
+            weight: Number(weight),
+            genotype,
+            bloodType
+        },
+        emergencyContact
+      };
+      
+      navigate('/onboarding/consent', { state: currentData });
     };
   
     return (
@@ -54,7 +94,14 @@ export const VitalsStep = () => {
                    <div className="flex flex-col gap-1.5">
                       <label className="text-slate-700 text-xs font-bold uppercase tracking-wide">Height</label>
                       <div className="relative">
-                          <input className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" placeholder="175" type="number" />
+                          <input 
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                            placeholder="175" 
+                            type="number"
+                            required
+                            value={height}
+                            onChange={(e) => setHeight(e.target.value)}
+                          />
                           <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold uppercase tracking-tighter">cm</span>
                       </div>
                    </div>
@@ -63,12 +110,20 @@ export const VitalsStep = () => {
                    <div className="flex flex-col gap-1.5">
                       <label className="text-slate-700 text-xs font-bold uppercase tracking-wide">Weight</label>
                       <div className="relative">
-                          <input className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" placeholder="70" type="number" />
+                          <input 
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                            placeholder="70" 
+                            type="number"
+                            required
+                            value={weight}
+                            onChange={(e) => setWeight(e.target.value)}
+                          />
                           <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold uppercase tracking-tighter">kg</span>
                       </div>
                    </div>
                 </div>
   
+                <div className="grid grid-cols-2 gap-4">
                  {/* Genotype Select */}
                  <div className="flex flex-col gap-1.5">
                   <label className="text-slate-700 text-xs font-bold uppercase tracking-wide">Genotype</label>
@@ -90,6 +145,33 @@ export const VitalsStep = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Blood Type Select */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-slate-700 text-xs font-bold uppercase tracking-wide">Blood Type</label>
+                  <div className="relative group">
+                    <select 
+                      className="appearance-none w-full bg-slate-50 border border-slate-200 rounded-lg text-slate-900 h-12 px-4 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all cursor-pointer shadow-sm" 
+                      value={bloodType}
+                      onChange={(e) => setBloodType(e.target.value)}
+                    >
+                      <option disabled value="">Select Blood Type</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                      <option value="Unknown">I don't know</option>
+                    </select>
+                    <div className="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-slate-400">
+                      <span className="material-symbols-outlined text-lg">expand_more</span>
+                    </div>
+                  </div>
+                </div>
+               </div>
   
                  <div className="pt-2 border-t border-slate-100">
                     <h3 className="text-slate-900 text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -100,11 +182,23 @@ export const VitalsStep = () => {
                     <div className="flex flex-col gap-4">
                       <div className="flex flex-col gap-1.5">
                         <label className="text-slate-700 text-xs font-bold">Contact Name</label>
-                        <input className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" placeholder="e.g. Mary Doe (Wife)" type="text" />
+                        <input 
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                            placeholder="e.g. Mary Doe (Wife)" 
+                            type="text"
+                            value={emergencyContact.name}
+                            onChange={(e) => setEmergencyContact({ ...emergencyContact, name: e.target.value })}
+                        />
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label className="text-slate-700 text-xs font-bold">Phone Number</label>
-                        <input className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" placeholder="080 0000 0000" type="tel" />
+                        <input 
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 h-12 px-4 text-base text-slate-900 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-sm" 
+                            placeholder="080 0000 0000" 
+                            type="tel"
+                            value={emergencyContact.phone}
+                            onChange={(e) => setEmergencyContact({ ...emergencyContact, phone: e.target.value })}
+                        />
                       </div>
                     </div>
                  </div>

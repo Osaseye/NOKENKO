@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import QRCode from "react-qr-code";
+import { useAuth } from '@/context/AuthContext';
 
 export const QrScanPage = () => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [scanState, setScanState] = useState<'scanning' | 'success'>('scanning');
 
-  const handleSimulateScan = () => {
-    setScanState('success');
-    // Optional: Navigate back after a delay
-    // setTimeout(() => navigate('/dashboard'), 3000); 
-  };
-
+  // We are just displaying the code, scanning happens on the doctor's device
+  // But we might want to listen for when the connection is established to show success state
+  // For now, we just show the code.
+  
   return (
     <div className="bg-white font-display text-slate-900 overflow-hidden min-h-screen relative flex flex-col items-center justify-center p-4">
       <style>{`
@@ -94,18 +95,26 @@ export const QrScanPage = () => {
           {/* QR Code Frame */}
           <div className="relative aspect-square w-full max-w-[220px] p-3 bg-white rounded-xl border border-slate-100 shadow-inner group cursor-pointer">
              {scanState === 'scanning' ? (
-                <>
+                <div className="w-full h-full flex items-center justify-center relative">
                     {/* Scan Line Animation */}
-                    <div className="scan-line"></div>
+                    <div className="scan-line pointer-events-none"></div>
                     {/* Corner Markers (Decorations) */}
                     <div className="absolute top-0 left-0 w-5 h-5 border-t-4 border-l-4 border-blue-600 rounded-tl-lg -mt-1 -ml-1"></div>
                     <div className="absolute top-0 right-0 w-5 h-5 border-t-4 border-r-4 border-blue-600 rounded-tr-lg -mt-1 -mr-1"></div>
                     <div className="absolute bottom-0 left-0 w-5 h-5 border-b-4 border-l-4 border-blue-600 rounded-bl-lg -mb-1 -ml-1"></div>
                     <div className="absolute bottom-0 right-0 w-5 h-5 border-b-4 border-r-4 border-blue-600 rounded-br-lg -mb-1 -mr-1"></div>
-                    {/* The QR Code Image */}
-                    <img alt="Digital Twin Access QR Code" className="h-full w-full object-contain mix-blend-multiply opacity-100 transition-opacity" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCb5UQTMKBKaFJ7B4L-YGNtCmOSQ15-wxR1_5GJiMc-n19XEF2mvCzaPpqO3QTyPFizjTLJ44Mc0CWDYc_JCSG6a5PisB1kE267LAJRW50kpk44A2PZdV4hY-_PkLSv0zSQqBqn7V1piybc2tu5kDVA37rb58LQb7GmBZRX0SBVEZmiApArARECjcQJQo1j2TOrUAAOxP-3VoTqtrxkagL67e0IUUWK7Hrp0o4CK3KG29KiNiQoOshInZl0SyQ9fDylrMyMQGdClBo_" />
-                </>
+                    {/* The QR Code - Real generated code */}
+                    <div style={{ height: "100%", margin: "0 auto", maxWidth: 200, width: "100%" }}>
+                        <QRCode
+                            size={256}
+                            style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+                            value={currentUser?.uid || "NO_USER_ID"}
+                            viewBox={`0 0 256 256`}
+                        />
+                    </div>
+                </div>
              ) : (
+
                  <div className="h-full w-full flex flex-col items-center justify-center animate-in zoom-in fade-in duration-300">
                      <span className="material-symbols-outlined text-green-500 text-8xl mb-2">check_circle</span>
                      <span className="text-sm font-bold text-slate-900">Access Granted</span>
