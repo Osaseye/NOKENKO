@@ -49,8 +49,22 @@ export const registerCitizen = async (email: string, password: string, onboardin
             displayName: onboardingData.fullName
         });
 
+        // Calculate Age helper
+        const getAge = (dobString: string) => {
+            if (!dobString) return 30; // Default
+            const today = new Date();
+            const birthDate = new Date(dobString);
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const m = today.getMonth() - birthDate.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            return age;
+        };
+        const age = getAge(onboardingData.dob);
+
         // 3. Create Digital Twin first (so we can link it in user profile)
-        const twin = await createDigitalTwin(user.uid, onboardingData.vitals, onboardingData.gender);
+        const twin = await createDigitalTwin(user.uid, onboardingData.vitals, onboardingData.gender, age);
 
         // 4. Create User Profile in Firestore
         await createUserProfile(user.uid, {

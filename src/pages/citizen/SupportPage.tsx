@@ -1,12 +1,51 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/services/firebase';
+import toast from 'react-hot-toast';
 
 export const SupportPage = () => {
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
     const [faqOpen, setFaqOpen] = useState<number | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [messageForm, setMessageForm] = useState({
+        topic: 'Access Issues',
+        message: ''
+    });
 
     const toggleFaq = (index: number) => {
         setFaqOpen(faqOpen === index ? null : index);
+    };
+
+    const handleSendMessage = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        if (!messageForm.message.trim()) {
+            toast.error('Please enter a message');
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            await addDoc(collection(db, 'support_messages'), {
+                userId: currentUser?.uid || 'anonymous',
+                email: currentUser?.email || 'unknown',
+                topic: messageForm.topic,
+                message: messageForm.message,
+                status: 'pending',
+                createdAt: serverTimestamp()
+            });
+            
+            toast.success('Message sent! We will contact you shortly.');
+            setMessageForm(prev => ({ ...prev, message: '' }));
+        } catch (error) {
+            console.error('Error sending support message:', error);
+            toast.error('Failed to send message. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     return (
@@ -60,10 +99,14 @@ export const SupportPage = () => {
                             </h2>
                             <p className="text-sm text-slate-500 mb-6">Can't find what you're looking for? Send us a message and we'll get back to you within 24 hours.</p>
                             
-                            <form className="space-y-4">
+                            <form className="space-y-4" onSubmit={handleSendMessage}>
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Topic</label>
-                                    <select className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none">
+                                    <select 
+                                        value={messageForm.topic}
+                                        onChange={(e) => setMessageForm({...messageForm, topic: e.target.value})}
+                                        className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none"
+                                    >
                                         <option>Access Issues</option>
                                         <option>Data Correction</option>
                                         <option>Account Security</option>
@@ -73,13 +116,24 @@ export const SupportPage = () => {
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Message</label>
                                     <textarea 
+                                        value={messageForm.message}
+                                        onChange={(e) => setMessageForm({...messageForm, message: e.target.value})}
                                         className="w-full h-32 p-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none resize-none"
                                         placeholder="Describe your issue..."
+                                        required
                                     ></textarea>
                                 </div>
-                                <button className="w-full h-10 rounded-lg bg-primary text-white font-medium hover:bg-blue-700 transition-colors shadow-sm flex items-center justify-center gap-2">
-                                    <span className="material-symbols-outlined text-[18px]">send</span>
-                                    Send Message
+                                <button 
+                                    type="submit"
+                                    disabled={submitting}
+                                    className="w-full h-10 rounded-lg bg-primary text-white font-medium hover:bg-blue-700 transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                                >
+                                    {submitting ? (
+                                        <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
+                                    ) : (
+                                        <span className="material-symbols-outlined text-[18px]">send</span>
+                                    )}
+                                    {submitting ? 'Sending...' : 'Send Message'}
                                 </button>
                             </form>
                             

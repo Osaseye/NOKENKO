@@ -62,6 +62,15 @@ export interface DigitalTwin {
         bloodType?: string;
     };
 
+    // Latest Raw Vitals for Display
+    metrics?: {
+        systolic?: number;
+        diastolic?: number;
+        heartRate?: number;
+        temperature?: number;
+        oxygenSat?: number;
+    };
+
     // Evolution History (Snapshot summaries)
     history: TwinSnapshot[];
 }
@@ -72,6 +81,19 @@ export interface TwinSnapshot {
     score: number;
     changeReason: string; // e.g., "New blood test results"
     recordId?: string; // Link to source data
+    metrics?: {
+        systolic?: number;
+        diastolic?: number;
+        heartRate?: number;
+        temperature?: number;
+    };
+    systems?: {
+        cardiovascular: number;
+        respiratory: number;
+        nervous: number;
+        digestive: number;
+        immune: number;
+    };
 }
 
 // 3. Health Records Collection: /records/{recordId}

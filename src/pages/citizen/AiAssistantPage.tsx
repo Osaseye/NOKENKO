@@ -1,8 +1,22 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTwin } from '@/hooks/useTwin';
+import { useAuth } from '@/context/AuthContext';
+import { getUserRecords } from '@/services/db/recordService';
+import { chatWithHealthAssistant } from '@/services/api/aiService';
 
 export const AiAssistantPage = () => {
     const navigate = useNavigate();
+    const { twin } = useTwin();
+    const { currentUser } = useAuth();
+    const [records, setRecords] = useState<any[]>([]);
+
+    useEffect(() => {
+        if (currentUser?.uid) {
+            getUserRecords(currentUser.uid).then(setRecords).catch(console.error);
+        }
+    }, [currentUser]);
+
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const [messages, setMessages] = useState([
         {
@@ -37,25 +51,43 @@ export const AiAssistantPage = () => {
         adjustTextareaHeight();
     }, [inputText]);
 
-    const handleSendMessage = () => {
+    const handleSendMessage = async () => {
         if (!inputText.trim()) return;
         
         // Add user message
-        const newMessages = [...messages, { role: 'user', content: inputText, isContext: false }];
+        const userText = inputText;
+        const newMessages = [...messages, { role: 'user', content: userText, isContext: false }];
         setMessages(newMessages);
         setInputText('');
 
-        // Simulate AI response (mock)
-        setTimeout(() => {
-            setMessages(prev => [
-                ...prev,
-                {
-                    role: 'assistant',
-                    content: "System initialized. Waiting for backend connection to process queries against real health records.",
-                    isContext: false
-                }
-            ]);
-        }, 1000);
+        // Show loading state
+        setMessages(prev => [...prev, { role: 'assistant', content: "analyzing health context...", isContext: false, isLoading: true }]);
+
+        try {
+            const response = await chatWithHealthAssistant(userText, {
+                twin,
+                records,
+                userProfile: { uid: currentUser?.uid }
+            });
+
+            setMessages(prev => {
+                const filtered = prev.filter((m: any) => !m.isLoading);
+                return [
+                    ...filtered,
+                    {
+                        role: 'assistant',
+                        content: response,
+                        isContext: true,
+                        contextData: { source: 'Digital Twin & Records', value: 'Live', analysis: 'Integrated Context' }
+                    }
+                ];
+            });
+        } catch (error) {
+            setMessages(prev => {
+                const filtered = prev.filter((m: any) => !m.isLoading);
+                return [...filtered, { role: 'assistant', content: "I'm having trouble connecting to the medical brain. Please try again.", isContext: false }];
+            });
+        }
     };
 
     return (

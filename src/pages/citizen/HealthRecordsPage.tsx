@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useTwin } from '@/hooks/useTwin';
-import { uploadHealthRecord, getUserRecords } from '@/services/db/recordService';
+import { uploadHealthRecord, getUserRecords, getDailyLogs } from '@/services/db/recordService';
+import { regenerateTwinAnalysis } from '@/services/db/twinService';
 import type { HealthRecord } from '@/types/schema';
+import toast from 'react-hot-toast';
 
 // --- Types ---
 interface ClinicalRecord {
@@ -23,9 +26,9 @@ interface ClinicalRecord {
 
 interface PersonalLog {
     id: string;
-    title: string;
+    title: string; // derived from Check-in
     date: string;
-    content: string;
+    content: string; // notes + symptoms
     mood?: 'good' | 'neutral' | 'poor';
 }
 
@@ -41,18 +44,16 @@ interface Prescription {
 }
 
 // --- Mock Data ---
-// TODO: Fetch from API
-const MOCK_CLINICAL_RECORDS: ClinicalRecord[] = [];
-
-const MOCK_PERSONAL_LOGS: PersonalLog[] = [];
 const MOCK_PRESCRIPTIONS: Prescription[] = [];
 
 export const HealthRecordsPage = () => {
+    const navigate = useNavigate();
     const { currentUser } = useAuth();
     const { twin } = useTwin();
     
     // Data State
     const [clinicalRecords, setClinicalRecords] = useState<ClinicalRecord[]>([]);
+    const [personalLogs, setPersonalLogs] = useState<PersonalLog[]>([]);
     const [isLoadingRecords, setIsLoadingRecords] = useState(true);
 
     // UI State
@@ -76,11 +77,6 @@ export const HealthRecordsPage = () => {
     const [uploadType, setUploadType] = useState<HealthRecord['type']>('lab_result');
     const [isUploading, setIsUploading] = useState(false);
 
-    // New Log State
-    const [isWritingLog, setIsWritingLog] = useState(false);
-    const [newLogTitle, setNewLogTitle] = useState('');
-    const [newLogContent, setNewLogContent] = useState('');
-
     // Fetch Records on Mount
     useEffect(() => {
         if (currentUser?.uid) {
@@ -92,9 +88,13 @@ export const HealthRecordsPage = () => {
         if (!currentUser?.uid) return;
         setIsLoadingRecords(true);
         try {
-            const docs = await getUserRecords(currentUser.uid);
-            // Map Firestore data to UI format
-            const mapped: ClinicalRecord[] = docs.map(doc => ({
+            const [docs, logs] = await Promise.all([
+                getUserRecords(currentUser.uid),
+                getDailyLogs(currentUser.uid)
+            ]);
+            
+            // Map Clinical Records
+            const mappedRecords: ClinicalRecord[] = docs.map(doc => ({
                 id: doc.id,
                 type: doc.type,
                 title: doc.title,
@@ -109,9 +109,21 @@ export const HealthRecordsPage = () => {
                 bgClass: 'bg-blue-100',
                 fileUrl: doc.fileUrl
             }));
-            setClinicalRecords(mapped);
+            setClinicalRecords(mappedRecords);
+
+            // Map Personal Logs
+            const mappedLogs: PersonalLog[] = logs.map(log => ({
+                id: log.id,
+                title: 'Daily Check-in',
+                date: log.date ? new Date(log.date).toLocaleDateString() : 'N/A',
+                content: `${log.mood ? `Mood: ${log.mood}\n` : ''}${log.symptoms ? `Symptoms: ${log.symptoms}\n` : ''}${log.notes || ''}`,
+                mood: log.mood as any
+            }));
+            setPersonalLogs(mappedLogs);
+
         } catch (error) {
             console.error("Failed to load records", error);
+            toast.error("Failed to load records");
         } finally {
             setIsLoadingRecords(false);
         }
@@ -125,9 +137,11 @@ export const HealthRecordsPage = () => {
     };
 
     const handleUpload = async () => {
+        if (isUploading) return;
         if (!uploadFile || !uploadTitle || !currentUser?.uid) return;
         
         setIsUploading(true);
+        const toastId = toast.loading("Uploading securely...");
         try {
             await uploadHealthRecord(currentUser.uid, uploadFile, {
                 title: uploadTitle,
@@ -135,16 +149,24 @@ export const HealthRecordsPage = () => {
                 twinId: twin?.id || '',
                 description: 'Uploaded via Patient Portal'
             });
+
+            // Trigger Twin Analysis
+            toast.loading("Analyzing document for Digital Twin...", { id: toastId });
+            await regenerateTwinAnalysis(currentUser.uid, { 
+                title: uploadTitle, 
+                type: uploadType, 
+                description: 'Uploaded via Patient Portal' 
+            }, 'record');
             
             // Reset and Refresh
             setIsUploadOpen(false);
             setUploadFile(null);
             setUploadTitle('');
-            toast.success("Record uploaded successfully!");
+            toast.success("Record uploaded & Twin updated!", { id: toastId });
             fetchRecords(); // Refresh list
         } catch (error) {
             console.error("Upload failed", error);
-            toast.error("Upload failed. Please try again.");
+            toast.error("Upload failed. Please try again.", { id: toastId });
         } finally {
             setIsUploading(false);
         }
@@ -158,7 +180,7 @@ export const HealthRecordsPage = () => {
     const openLog = (log: PersonalLog) => {
         setSelectedLog(log);
         setIsLogOpen(true);
-    };clinicalRecords
+    };
 
     const openPrescription = (rx: Prescription) => {
         setSelectedPrescription(rx);
@@ -169,7 +191,6 @@ export const HealthRecordsPage = () => {
         setIsDetailOpen(false);
         setIsLogOpen(false);
         setIsPrescriptionOpen(false);
-        setIsWritingLog(false);
         setIsUploadOpen(false);
         setIsShareOpen(false);
     };
@@ -241,8 +262,8 @@ export const HealthRecordsPage = () => {
                     <div className="border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar">
                         <nav className="-mb-px flex space-x-6 min-w-max pb-2" aria-label="Tabs">
                             {[
-                                { id: 'clinical', label: 'Clinical Records', icon: 'medical_services', count: MOCK_CLINICAL_RECORDS.length },
-                                { id: 'personal', label: 'Personal Logs', icon: 'edit_note', count: MOCK_PERSONAL_LOGS.length },
+                                { id: 'clinical', label: 'Clinical Records', icon: 'medical_services', count: clinicalRecords.length },
+                                { id: 'personal', label: 'Personal Logs', icon: 'edit_note', count: personalLogs.length },
                                 { id: 'prescriptions', label: 'Prescriptions', icon: 'medication', count: MOCK_PRESCRIPTIONS.length }
                             ].map((tab) => (
                                 <button
@@ -344,14 +365,14 @@ export const HealthRecordsPage = () => {
                         {activeTab === 'personal' && (
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div 
-                                    onClick={() => setIsWritingLog(true)}
+                                    onClick={() => navigate('/records/new-log')}
                                     className="border-2 border-dashed border-slate-300 rounded-2xl p-6 flex flex-col items-center justify-center text-slate-500 hover:border-primary hover:text-primary hover:bg-blue-50 transition-all cursor-pointer min-h-[150px]"
                                 >
                                     <span className="material-symbols-outlined text-4xl mb-2">add_circle</span>
                                     <span className="font-medium">New Daily Log</span>
                                 </div>
-                                {MOCK_PERSONAL_LOGS.length > 0 ? (
-                                    MOCK_PERSONAL_LOGS.map(log => (
+                                {personalLogs.length > 0 ? (
+                                    personalLogs.map(log => (
                                     <div 
                                         key={log.id} 
                                         onClick={() => openLog(log)}
@@ -463,14 +484,14 @@ export const HealthRecordsPage = () => {
                                 </div>
 
                                 <button 
-                                    className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-blue-700 transition-colors disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                    className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-blue-700 transition-colors disabled:bg-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     onClick={handleUpload}
                                     disabled={!uploadFile || !uploadTitle || isUploading}
                                 >
                                     {isUploading ? (
                                         <>
-                                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                                            Uploading...
+                                            <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                            <span>Uploading...</span>
                                         </>
                                     ) : (
                                         'Upload Securely'

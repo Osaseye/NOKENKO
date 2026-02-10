@@ -1,7 +1,7 @@
-// API service for AI explanations
+import { ai } from '../firebase';
+import { getGenerativeModel } from "firebase/ai";
 
-// const AI_API_ENDPOINT = import.meta.env.VITE_AI_API_ENDPOINT || '/api/ai';
-// const AI_API_KEY = import.meta.env.VITE_AI_API_KEY || '';
+// API service for AI explanations
 
 export interface AIExplanationRequest {
   recordId: string;
@@ -28,42 +28,40 @@ export const getAIExplanation = async (
   request: AIExplanationRequest
 ): Promise<AIExplanationResponse> => {
   try {
-    // In production, this would call your LLM API
-    // For now, return a mock response
-    
+    const model = getGenerativeModel(ai, { model: "gemini-2.5-flash" });
+
+    const prompt = `
+      You are a helpful medical assistant AI explaining health metrics to a patient.
+      Context: The user is looking at a ${request.recordType} record.
+      Data: ${JSON.stringify(request.data)}
+      User Context: ${request.userContext || 'None provided'}
+      
+      Task: Provide a simple, 2-3 sentence explanation of what this data likely means for their general wellness. 
+      Use clear, non-technical language. 
+      Do NOT diagnose or provide medical advice. 
+      If the values are standard, mention that. If they seem high/low based on general knowledge, suggest discussing with a doctor.
+    `;
+
+    const result = await model.generateContent(prompt);
+    const responseText = result.response.text();
+
     const response: AIExplanationResponse = {
-      explanation: "Analysis pending detailed medical record availability.",
+      explanation: responseText,
       disclaimer: AI_DISCLAIMER,
-      modelUsed: 'System-Init',
+      modelUsed: 'gemini-2.5-flash',
       timestamp: new Date().toISOString(),
     };
 
     return response;
-
-    // Production implementation would look like:
-    /*
-    const response = await fetch(AI_API_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${AI_API_KEY}`,
-      },
-      body: JSON.stringify(request),
-    });
-
-    if (!response.ok) {
-      throw new Error('AI service unavailable');
-    }
-
-    const data = await response.json();
-    return {
-      ...data,
-      disclaimer: AI_DISCLAIMER,
-    };
-    */
   } catch (error) {
     console.error('AI explanation error:', error);
-    throw new Error('Failed to generate explanation. Please try again.');
+    // Fallback to a safe message if AI fails
+    return {
+      explanation: "Unable to generate specific analysis at this moment. Please consult your healthcare provider for details regarding these results.",
+      disclaimer: AI_DISCLAIMER,
+      modelUsed: 'Fallback-System',
+      timestamp: new Date().toISOString(),
+    };
   }
 };
 
@@ -80,4 +78,49 @@ export const validateAIResponse = (response: AIExplanationResponse): boolean => 
   );
   
   return !hasProhibitedTerms;
+};
+
+export const chatWithHealthAssistant = async (
+    message: string, 
+    context: {
+        twin?: any;
+        records?: any[];
+        userProfile?: any;
+    }
+): Promise<string> => {
+    try {
+        const model = getGenerativeModel(ai, { model: "gemini-2.5-flash" });
+        
+        // Summarize records context to avoid token limits
+        const recordsSummary = context.records?.slice(0, 5).map(r => 
+            `- ${r.date?.toDate ? r.date.toDate().toLocaleDateString() : r.date}: ${r.title} (${r.type})`
+        ).join('\n') || "No recent records.";
+
+        const prompt = `
+            You are Nokenko's AI Health Assistant. You have access to the user's Digital Twin and Health Records.
+            
+            USER DATA CONTEXT:
+            - Digital Twin Score: ${context.twin?.overallScore || 'Unknown'} (Status: ${context.twin?.status || 'Unknown'})
+            - Current Vitals: Heart Rate ${context.twin?.metrics?.heartRate || 'N/A'}, BP ${context.twin?.metrics?.systolic || '?'}/${context.twin?.metrics?.diastolic || '?'}, Weight ${context.twin?.attributes?.weight || 'N/A'}kg.
+            - Affected Systems: ${JSON.stringify(context.twin?.systems || {})}
+            - Recent Records:
+            ${recordsSummary}
+
+            USER'S QUESTION: "${message}"
+
+            INSTRUCTIONS:
+            1. Answer the user's question using their specific health context above.
+            2. Be empathetic, professional, and concise.
+            3. If they ask about their "Twin" or "Status", refer to the Digital Twin data.
+            4. If they ask about specific records, refer to the list.
+            5. ALWAYS maintain the medical disclaimer: you are an AI, not a doctor.
+            6. Response should be plain text, formatted nicely.
+        `;
+
+        const result = await model.generateContent(prompt);
+        return result.response.text();
+    } catch (error) {
+        console.error("Chat Error:", error);
+        return "I'm having trouble accessing your health data right now. Please try again later.";
+    }
 };

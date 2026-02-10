@@ -20,21 +20,57 @@ export const TwinComparisonPage = () => {
         
         // Sort input so older one is usually left (A), newer right (B)
         const sortedIds = [...versions].sort();
-        const verA = twin.history.find((h: any) => h.date === sortedIds[0]);
-        const verB = twin.history.find((h: any) => h.date === sortedIds[1]);
+        
+        const findSnapshot = (targetId: string) => {
+             return twin.history.find((h: any) => {
+                 const d = h.date?.toDate ? h.date.toDate() : new Date(h.date);
+                 return d.toISOString() === targetId;
+             });
+        };
+
+        const verA = findSnapshot(sortedIds[0]);
+        const verB = findSnapshot(sortedIds[1]);
         
         return { snapshotA: verA, snapshotB: verB };
     }, [twin, versions]);
 
-    const dateA = snapshotA ? format(new Date(snapshotA.date), 'MMM d, HH:mm') : '--';
-    const dateB = snapshotB ? format(new Date(snapshotB.date), 'MMM d, HH:mm') : '--';
+    const dateA = snapshotA ? format(snapshotA.date?.toDate ? snapshotA.date.toDate() : new Date(snapshotA.date), 'MMM d, HH:mm') : '--';
+    const dateB = snapshotB ? format(snapshotB.date?.toDate ? snapshotB.date.toDate() : new Date(snapshotB.date), 'MMM d, HH:mm') : '--';
     const scoreA = snapshotA?.score || 0;
     const scoreB = snapshotB?.score || 0;
     const scoreDiff = scoreB - scoreA;
     
-    // Simulate muscle/organ highlights based on status
-    const twinDataV23: { name: string; value: number }[] = snapshotA?.status === 'Critical' ? [{name: 'Heart', value: 90}] : [];
-    const twinDataV24: { name: string; value: number }[] = snapshotB?.status === 'Attention' ? [{name: 'Heart', value: 50}] : [];
+    // Helper to generate visual highlights from system scores
+    const getHighlights = (snap: any) => {
+        if (!snap || !snap.systems) return [];
+        const highlights = [];
+        const sys = snap.systems;
+        
+        // Simple mapping of low system scores to body parts
+        if (sys.cardiovascular < 85) highlights.push({ name: 'Heart', value: 90 - (sys.cardiovascular || 50), reason: 'Cardiovascular Stress' });
+        if (sys.respiratory < 85) highlights.push({ name: 'Chest', value: 90 - (sys.respiratory || 50), reason: 'Respiratory Strain' });
+        if (sys.nervous < 85) highlights.push({ name: 'Head', value: 90 - (sys.nervous || 50), reason: 'Nervous System Alert' });
+        if (sys.digestive < 85) highlights.push({ name: 'Abs', value: 80 - (sys.digestive || 50), reason: 'Digestive Issue' });
+        if (sys.musculoskeletal < 85) highlights.push({ name: 'Lower-Back', value: 80 - (sys.musculoskeletal || 50), reason: 'Musculoskeletal Strain' });
+        
+        return highlights;
+    };
+
+    const twinDataV23 = useMemo(() => getHighlights(snapshotA), [snapshotA]);
+    const twinDataV24 = useMemo(() => getHighlights(snapshotB), [snapshotB]);
+    
+    // Metrics Comparison Helpers
+    const formatValue = (val: any, unit: string) => val ? `${val} ${unit}` : '--';
+    const getDiff = (valA?: number, valB?: number) => {
+        if (!valA || !valB) return null;
+        const d = valB - valA;
+        if (d === 0) return null;
+        return (
+            <span className={`text-xs ml-2 font-medium ${d > 0 ? 'text-red-500' : 'text-green-600'}`}>
+                {d > 0 ? '↑' : '↓'} {Math.abs(d)}
+            </span>
+        );
+    };
 
     const handleExport = () => {
         setShowExportModal(true);
@@ -179,17 +215,105 @@ export const TwinComparisonPage = () => {
                     </div>
                 </section>
 
-                {/* Section 1: Vitals Comparison */}
+
+                {/* Section 1: Data Comparison */}
                 <section>
                     <div className="flex items-center gap-2 mb-4 px-1">
-                        <span className="bg-blue-100 text-primary p-1.5 rounded-lg">
-                            <span className="material-symbols-outlined text-sm">cardiology</span>
+                         <span className="bg-blue-100 text-primary p-1.5 rounded-lg">
+                            <span className="material-symbols-outlined text-sm">analytics</span>
                         </span>
-                        <h2 className="text-xl font-bold text-slate-900">Vitals Overview</h2>
+                        <h2 className="text-xl font-bold text-slate-900">Analysis & Vitals</h2>
                     </div>
-                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden p-8 text-center text-slate-500">
-                        <span className="material-symbols-outlined text-4xl mb-2 text-slate-300">monitor_heart</span>
-                        <p>No vitals comparison data available</p>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Vitals Overview Comparison */}
+                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                             <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center">
+                                <span className="material-symbols-outlined mr-2 text-rose-500">monitor_heart</span>
+                                Vitals Metrics
+                            </h3>
+                            
+                            <div className="space-y-6">
+                                {/* Heart Rate */}
+                                <div className="grid grid-cols-2 gap-4 pb-4 border-b border-slate-100">
+                                    <div>
+                                        <p className="text-xs text-slate-400 uppercase font-bold mb-1">Heart Rate</p>
+                                        <p className="text-xl font-bold text-slate-900">
+                                            {formatValue(snapshotA?.metrics?.heartRate, 'bpm')}
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-xs text-slate-400 uppercase font-bold mb-1">Heart Rate</p>
+                                        <p className="text-xl font-bold text-slate-900">
+                                            {formatValue(snapshotB?.metrics?.heartRate, 'bpm')}
+                                            {getDiff(snapshotA?.metrics?.heartRate, snapshotB?.metrics?.heartRate)}
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                {/* BP */}
+                                <div className="grid grid-cols-2 gap-4 pb-4 border-b border-slate-100">
+                                    <div>
+                                        <p className="text-xs text-slate-400 uppercase font-bold mb-1">Blood Pressure</p>
+                                        <p className="text-xl font-bold text-slate-900">
+                                            {snapshotA?.metrics?.systolic ? `${snapshotA.metrics.systolic}/${snapshotA.metrics.diastolic} mmHg` : '--'}
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-xs text-slate-400 uppercase font-bold mb-1">Blood Pressure</p>
+                                        <p className="text-xl font-bold text-slate-900">
+                                            {snapshotB?.metrics?.systolic ? `${snapshotB.metrics.systolic}/${snapshotB.metrics.diastolic} mmHg` : '--'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Weight */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p className="text-xs text-slate-400 uppercase font-bold mb-1">Weight</p>
+                                        <p className="text-xl font-bold text-slate-900">
+                                            {formatValue(snapshotA?.metrics?.weight, 'kg')}
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-xs text-slate-400 uppercase font-bold mb-1">Weight</p>
+                                        <p className="text-xl font-bold text-slate-900">
+                                             {formatValue(snapshotB?.metrics?.weight, 'kg')}
+                                             {getDiff(snapshotA?.metrics?.weight, snapshotB?.metrics?.weight)}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Systems Comparison */}
+                         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center">
+                                <span className="material-symbols-outlined mr-2 text-primary">accessibility_new</span>
+                                Systematic Health
+                            </h3>
+                            
+                            <div className="space-y-4">
+                                {['cardiovascular', 'respiratory', 'nervous', 'digestive', 'immune'].map((sys) => {
+                                    const scoreA = (snapshotA as any)?.systems?.[sys] || 0;
+                                    const scoreB = (snapshotB as any)?.systems?.[sys] || 0;
+                                    const diff = scoreB - scoreA;
+                                    
+                                    return (
+                                        <div key={sys} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                                            <span className="capitalize text-sm font-bold text-slate-700">{sys}</span>
+                                            <div className="flex items-center gap-4">
+                                                <span className="text-slate-400 text-sm">{scoreA}%</span>
+                                                <span className="material-symbols-outlined text-xs text-slate-300">arrow_forward</span>
+                                                <span className={`text-sm font-bold ${diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-500' : 'text-slate-700'}`}>
+                                                    {scoreB}%
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
                     </div>
                 </section>
 

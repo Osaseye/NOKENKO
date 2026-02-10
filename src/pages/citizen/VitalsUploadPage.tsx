@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import { useTwin } from '@/hooks/useTwin';
+import { regenerateTwinAnalysis } from '@/services/db/twinService';
+import toast from 'react-hot-toast';
+import { format } from 'date-fns';
 
 export const VitalsUploadPage = () => {
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
+    const { twin } = useTwin();
     const [temperatureUnit, setTemperatureUnit] = useState<'C' | 'F'>('C');
     const [weightUnit, setWeightUnit] = useState<'kg' | 'lbs'>('kg');
     const [mood, setMood] = useState<'good' | 'neutral' | 'poor' | null>(null);
@@ -65,13 +72,30 @@ export const VitalsUploadPage = () => {
         if (!validateForm()) return;
 
         setIsSubmitting(true);
+        const toastId = toast.loading("Analyzing vitals & updating Digital Twin...");
         
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
-        setIsSubmitting(false);
-        setSubmitSuccess(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        try {
+            if (currentUser?.uid) {
+                // Here we would typically save the vitals to a 'vitals' collection first
+                // For now, we trigger the Twin update directly
+                const result = await regenerateTwinAnalysis(currentUser.uid, formData, 'vitals');
+                
+                if (result) {
+                    toast.success("Twin updated successfully!", { id: toastId });
+                    setSubmitSuccess(true);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                     throw new Error("Analysis returned no result");
+                }
+            } else {
+                toast.error("User not found", { id: toastId });
+            }
+        } catch (error) {
+            console.error("Submission failed", error);
+            toast.error("Failed to process vitals", { id: toastId });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     if (submitSuccess) {
@@ -333,7 +357,11 @@ export const VitalsUploadPage = () => {
                     </div>
                     <div>
                         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Last Upload</p>
-                        <p className="text-sm font-bold text-slate-900">Jan 24, 2026</p>
+                        <p className="text-sm font-bold text-slate-900">
+                             {twin?.updatedAt 
+                                ? format(twin.updatedAt.toDate ? twin.updatedAt.toDate() : new Date(twin.updatedAt), 'MMM d, yyyy') 
+                                : 'No Data'}
+                        </p>
                     </div>
                 </div>
                 

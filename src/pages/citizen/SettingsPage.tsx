@@ -72,7 +72,12 @@ export const SettingsPage = () => {
                             <span className="material-symbols-outlined text-primary">badge</span>
                             Profile Identity
                         </h3>
-                        <button className="text-primary text-sm font-medium hover:underline">Edit details</button>
+                        <button 
+                            onClick={() => navigate('/settings/profile')}
+                            className="text-primary text-sm font-medium hover:underline"
+                        >
+                            Edit details
+                        </button>
                     </div>
                     <div className="p-6">
                         <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -188,58 +193,12 @@ export const SettingsPage = () => {
                         </h3>
                         <p className="text-sm text-slate-500 mt-1">Manage which healthcare providers have access to your Unified Health Record.</p>
                     </div>
-                    <div className="divide-y divide-slate-100">
-                        <div className="p-6 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                            <div className="flex items-start gap-4">
-                                <div className="size-12 rounded-lg bg-teal-50 flex items-center justify-center text-teal-600">
-                                    <span className="material-symbols-outlined text-2xl">cardiology</span>
-                                </div>
-                                <div>
-                                    <h4 className="font-semibold text-slate-900">Dr. Amina Bello (Cardiology Clinic)</h4>
-                                    <p className="text-sm text-slate-500 mt-0.5">Specialist Records Only</p>
-                                    <div className="flex items-center gap-1 mt-2 text-xs text-slate-400">
-                                        <span className="material-symbols-outlined text-[14px]">calendar_month</span>
-                                        Granted: Mar 05, 2025
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-3 md:justify-end">
-                                <span className="text-sm font-medium text-slate-900 mr-2">Access Granted</span>
-                                <div className="relative inline-block w-12 h-6 align-middle select-none transition duration-200 ease-in">
-                                    <input defaultChecked className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 border-slate-300 appearance-none cursor-pointer transition-all duration-300 left-0" id="toggle2" name="toggle2" type="checkbox"/>
-                                    <label className="toggle-label block overflow-hidden h-6 rounded-full bg-slate-300 cursor-pointer transition-colors duration-300" htmlFor="toggle2"></label>
-                                </div>
-                            </div>
+                    <div className="p-12 flex flex-col items-center justify-center text-center">
+                        <div className="size-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 text-slate-400">
+                             <span className="material-symbols-outlined text-3xl">admin_panel_settings</span>
                         </div>
-                        {/* Provider Item 3 (Revoked) */}
-                        <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50 transition-colors opacity-75">
-                            <div className="flex items-start gap-4">
-                                <div className="size-12 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
-                                    <span className="material-symbols-outlined text-2xl">dentistry</span>
-                                </div>
-                                <div>
-                                    <h4 className="font-semibold text-slate-900">Smile 360 Dental Specialists</h4>
-                                    <p className="text-sm text-slate-500 mt-0.5">Dental Records</p>
-                                    <div className="flex items-center gap-1 mt-2 text-xs text-slate-400">
-                                        <span className="material-symbols-outlined text-[14px]">history</span>
-                                        Revoked: Jan 10, 2026
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-3 md:justify-end">
-                                <span className="text-sm font-medium text-slate-500 mr-2">Access Revoked</span>
-                                <div className="relative inline-block w-12 h-6 align-middle select-none transition duration-200 ease-in">
-                                    <input className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 border-slate-300 appearance-none cursor-pointer transition-all duration-300 left-0" id="toggle3" name="toggle3" type="checkbox"/>
-                                    <label className="toggle-label block overflow-hidden h-6 rounded-full bg-slate-300 cursor-pointer transition-colors duration-300" htmlFor="toggle3"></label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-center">
-                        <button className="text-primary text-sm font-medium flex items-center gap-2 hover:underline">
-                            <span className="material-symbols-outlined text-[18px]">add_circle</span>
-                            Grant Access to New Provider
-                        </button>
+                        <h4 className="text-lg font-bold text-slate-900 mb-2">No Active Permissions</h4>
+                        <p className="text-slate-500 max-w-sm mb-6">You haven't granted access to any healthcare providers yet. When you scan a QR code at a clinic, it will appear here.</p>
                     </div>
                 </section>
 

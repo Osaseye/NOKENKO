@@ -3,8 +3,10 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/context/AuthContext';
 
 export const DashboardLayout = () => {
+    const { currentUser } = useAuth();
     const location = useLocation();
 
     return (
@@ -21,7 +23,11 @@ export const DashboardLayout = () => {
                     </div>
                     {/* User Profile Mini (Mobile) */}
                     <div className="h-8 w-8 rounded-full bg-slate-200 border border-slate-300 overflow-hidden shadow-sm">
-                         <div className="h-full w-full flex items-center justify-center text-xs font-bold text-slate-500 bg-slate-100">OA</div>
+                         <div className="h-full w-full flex items-center justify-center text-xs font-bold text-slate-500 bg-slate-100">
+                            {currentUser?.displayName 
+                                ? currentUser.displayName.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() 
+                                : 'US'}
+                         </div>
                     </div>
                 </header>
 

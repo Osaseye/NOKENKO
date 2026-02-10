@@ -1,28 +1,75 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTwin } from '@/hooks/useTwin';
+import { useAuth } from '@/context/AuthContext';
 import { format } from 'date-fns';
 
 export const TwinHistoryPage = () => {
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
     const { twin, loading } = useTwin();
     const [showExportModal, setShowExportModal] = useState(false);
     const [showCompareModal, setShowCompareModal] = useState(false);
     const [selectedVersions, setSelectedVersions] = useState<string[]>([]); // Storing ISO dates as IDs
+    
+    // Filters
+    const [sortDesc, setSortDesc] = useState(true);
+    const [filterType, setFilterType] = useState<string>('All');
 
     // Transform Twin History into proper schema
     // History entries: { date, score, status, event }
     const versionsList = useMemo(() => {
-        if (!twin?.history) return [];
-        return twin.history.map((entry: any, index: number) => ({
-            id: entry.date,
-            date: format(new Date(entry.date), 'MMM d, yyyy HH:mm'),
-            label: entry.event || 'System Update',
-            score: entry.score,
-            status: entry.status,
-            isCurrent: index === twin.history.length - 1
-        })).reverse(); // Newest first
-    }, [twin]);
+        if (!twin) return [];
+        
+        let history = twin.history || [];
+        
+        // If no history exists but twin exists, show the initial creation as a version
+        if (history.length === 0 && twin.createdAt) {
+             const createdDate = twin.createdAt?.toDate ? twin.createdAt.toDate() : new Date(twin.createdAt);
+             history = [{
+                date: createdDate,
+                score: twin.overallScore || 0,
+                status: twin.status || 'Normal',
+                event: 'Initial Digital Twin Creation',
+                isCurrent: true
+             }];
+        }
+
+        const mapped = history.map((entry: any, index: number) => {
+            // Handle both Firestore Timestamp and standard Date/string formats
+            const dateObj = entry.date?.toDate ? entry.date.toDate() : new Date(entry.date);
+            
+            return {
+                id: dateObj.toISOString(),
+                dateObj: dateObj, // Keep original object for sorting
+                date: format(dateObj, 'MMM d, yyyy HH:mm'),
+                label: entry.event || 'System Update',
+                score: entry.score,
+                status: entry.status,
+                isCurrent: entry.isCurrent || index === history.length - 1
+            };
+        });
+
+        // Apply Filters
+        let filtered = mapped;
+        if (filterType !== 'All') {
+            filtered = filtered.filter(v => v.label.includes(filterType)); // Simple text match for now
+        }
+
+        // Apply Sort
+        return filtered.sort((a, b) => {
+            return sortDesc 
+                ? b.dateObj.getTime() - a.dateObj.getTime()
+                : a.dateObj.getTime() - b.dateObj.getTime();
+        });
+    }, [twin, sortDesc, filterType]);
+
+    const toggleSort = () => setSortDesc(!sortDesc);
+    const cycleFilterType = () => {
+        const types = ['All', 'System Update', 'Initial', 'Medical'];
+        const nextIdx = (types.indexOf(filterType) + 1) % types.length;
+        setFilterType(types[nextIdx]);
+    };
 
     const handleExport = () => {
         setShowExportModal(true);
@@ -63,10 +110,10 @@ export const TwinHistoryPage = () => {
                             <h1 className="text-[#0f121a] text-3xl font-bold leading-tight tracking-tight">Digital Twin Version History</h1>
                             <div className="flex items-center gap-3 text-slate-500 text-sm">
                                 <span className="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded text-xs font-medium uppercase tracking-wider text-slate-600">
-                                    Patient ID: --
+                                    Patient ID: {currentUser?.uid ? `NK-${currentUser.uid.substring(0, 6).toUpperCase()}` : '--'}
                                 </span>
                                 <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
-                                <span className="font-medium">--</span>
+                                <span className="font-medium">{currentUser?.displayName || '--'}</span>
                             </div>
                         </div>
                         <div className="flex gap-3">
@@ -94,18 +141,26 @@ export const TwinHistoryPage = () => {
                             {/* Filters */}
                             <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-200">
                                 <div className="flex gap-2">
-                                    <button className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition-colors">
+                                    <button 
+                                        onClick={toggleSort}
+                                        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition-colors"
+                                    >
                                         <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>calendar_today</span>
-                                        Filter by Date
-                                        <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>expand_more</span>
+                                        {sortDesc ? 'Newest First' : 'Oldest First'}
+                                        <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                                            {sortDesc ? 'arrow_downward' : 'arrow_upward'}
+                                        </span>
                                     </button>
-                                    <button className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition-colors">
+                                    <button 
+                                        onClick={cycleFilterType}
+                                        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition-colors"
+                                    >
                                         <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>category</span>
-                                        Type
+                                        Type: {filterType}
                                         <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>expand_more</span>
                                     </button>
                                 </div>
-                                <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">Showing 0 versions</span>
+                                <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">Showing {versionsList.length} versions</span>
                             </div>
 
                             {/* Timeline */}

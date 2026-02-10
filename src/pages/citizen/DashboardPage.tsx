@@ -244,13 +244,15 @@ export const DashboardPage = () => {
             <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Heart Rate</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">--</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">{twin?.metrics?.heartRate || '--'}</span>
             <span className="text-sm text-slate-400 font-medium mb-1">bpm</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
-          <p className="text-xs text-slate-400 mt-2 font-medium">No data</p>
+          <p className="text-xs text-slate-400 mt-2 font-medium">
+             {twin?.metrics?.heartRate ? 'Recorded' : 'No data'}
+          </p>
         </div>
 
         {/* Blood Pressure */}
@@ -262,31 +264,37 @@ export const DashboardPage = () => {
              <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Blood Pressure</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">--/--</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">
+                {twin?.metrics?.systolic && twin?.metrics?.diastolic ? `${twin.metrics.systolic}/${twin.metrics.diastolic}` : '--/--'}
+            </span>
             <span className="text-sm text-slate-400 font-medium mb-1">mmHg</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
-           <p className="text-xs text-slate-400 mt-2 font-medium">No data</p>
+           <p className="text-xs text-slate-400 mt-2 font-medium">
+             {twin?.metrics?.systolic ? 'Recorded' : 'No data'}
+           </p>
         </div>
 
-        {/* SpO2 */}
+        {/* Temperature (Replaced SpO2) */}
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 transition-transform hover:-translate-y-1 duration-300">
           <div className="flex items-center space-x-2 mb-3">
-            <div className="p-2 bg-teal-50 rounded-lg text-teal-500">
-              <span className="material-symbols-outlined text-[20px]">air</span>
+            <div className="p-2 bg-orange-50 rounded-lg text-orange-500">
+              <span className="material-symbols-outlined text-[20px]">thermometer</span>
             </div>
-             <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">SpO2</span>
+             <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Temperature</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">--</span>
-            <span className="text-sm text-slate-400 font-medium mb-1">%</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">{twin?.metrics?.temperature || '--'}</span>
+            <span className="text-sm text-slate-400 font-medium mb-1">°C</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
-           <p className="text-xs text-slate-400 mt-2 font-medium">No data</p>
+           <p className="text-xs text-slate-400 mt-2 font-medium">
+             {twin?.metrics?.temperature ? 'Recorded' : 'No data'}
+           </p>
         </div>
 
         {/* Weight */}

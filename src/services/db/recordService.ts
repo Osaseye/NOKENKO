@@ -17,6 +17,49 @@ import { db, storage } from '../firebase';
 import type { HealthRecord } from '@/types/schema';
 
 const RECORDS_COLLECTION = 'records';
+const DAILY_LOGS_COLLECTION = 'daily_logs';
+
+export const addDailyLog = async (
+    userId: string,
+    data: {
+        date: string;
+        mood: 'good' | 'neutral' | 'poor';
+        symptoms: string;
+        notes: string;
+        sleepHours: number;
+        waterIntake: number;
+    }
+) => {
+    try {
+        const logRef = doc(collection(db, DAILY_LOGS_COLLECTION));
+        const logData = {
+            id: logRef.id,
+            userId,
+            ...data,
+            createdAt: serverTimestamp()
+        };
+        await setDoc(logRef, logData);
+        return logData;
+    } catch (error) {
+        console.error("Error adding daily log:", error);
+        throw error;
+    }
+};
+
+export const getDailyLogs = async (userId: string) => {
+    try {
+        const q = query(
+            collection(db, DAILY_LOGS_COLLECTION),
+            where('userId', '==', userId),
+            orderBy('date', 'desc')
+        );
+        const snapshot = await getDocs(q);
+        return snapshot.docs.map(doc => doc.data());
+    } catch (error) {
+        console.error("Error fetching daily logs:", error);
+        throw error;
+    }
+};
 
 // Upload a file and create a record
 export const uploadHealthRecord = async (

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 
 export const Sidebar = () => {
+    const { currentUser } = useAuth();
     const [isCollapsed, setIsCollapsed] = useState(false);
 
     const toggleSidebar = () => setIsCollapsed(!isCollapsed);
@@ -11,6 +13,7 @@ export const Sidebar = () => {
         { icon: 'monitor_heart', label: 'Upload Vitals', path: '/vitals' },
         { icon: 'folder_shared', label: 'Health Records', path: '/records' },
         { icon: 'accessibility_new', label: 'Digital Twin', path: '/twin' },
+        { icon: 'notifications', label: 'Notifications', path: '/notifications' },
         { icon: 'settings', label: 'Settings', path: '/settings' },
         { icon: 'help', label: 'Help & Support', path: '/support' }
     ];
@@ -77,13 +80,26 @@ export const Sidebar = () => {
                 </button>
 
                 <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
-                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-teal-400 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm border-2 border-white ring-1 ring-slate-100">
-                        OA
-                    </div>
+                    {currentUser?.photoURL ? (
+                        <div 
+                            className="h-10 w-10 rounded-full bg-cover bg-center shrink-0 shadow-sm border-2 border-white ring-1 ring-slate-100"
+                            style={{ backgroundImage: `url(${currentUser.photoURL})` }}
+                        />
+                    ) : (
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-teal-400 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm border-2 border-white ring-1 ring-slate-100">
+                            {currentUser?.displayName 
+                                ? currentUser.displayName.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() 
+                                : 'US'}
+                        </div>
+                    )}
                     {!isCollapsed && (
                         <div className="min-w-0 overflow-hidden flex-1">
-                            <p className="text-sm font-bold text-slate-900 truncate font-display">Oluwaseun A.</p>
-                            <p className="text-xs text-slate-500 truncate font-mono">NK-882910</p>
+                            <p className="text-sm font-bold text-slate-900 truncate font-display">
+                                {currentUser?.displayName || 'User'}
+                            </p>
+                            <p className="text-xs text-slate-500 truncate font-mono">
+                                {currentUser?.uid ? `NK-${currentUser.uid.substring(0, 6).toUpperCase()}` : 'ID: --'}
+                            </p>
                         </div>
                     )}
                      {!isCollapsed && (

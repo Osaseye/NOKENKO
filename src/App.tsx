@@ -14,6 +14,7 @@ import { OnboardingSuccess } from '@/pages/onboarding/OnboardingSuccess';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { DashboardPage } from '@/pages/citizen/DashboardPage';
 import { HealthRecordsPage } from '@/pages/citizen/HealthRecordsPage';
+import { DailyLogPage } from '@/pages/citizen/DailyLogPage';
 import { DigitalTwinPage } from '@/pages/citizen/DigitalTwinPage';
 import { VitalsUploadPage } from '@/pages/citizen/VitalsUploadPage';
 
@@ -23,6 +24,8 @@ import { AiAssistantPage } from '@/pages/citizen/AiAssistantPage';
 import { SettingsPage } from '@/pages/citizen/SettingsPage';
 import { SupportPage } from '@/pages/citizen/SupportPage';
 import { AuditTrailPage } from '@/pages/citizen/AuditTrailPage';
+import { EditProfilePage } from '@/pages/citizen/EditProfilePage';
+import { NotificationsPage } from '@/pages/citizen/NotificationsPage';
 import { DraggableAiIcon } from '@/components/common/DraggableAiIcon';
 import { DoctorOnboardingPage } from '@/pages/doctor/DoctorOnboardingPage';
 import { DoctorLayout } from '@/components/layout/DoctorLayout';
@@ -86,9 +89,12 @@ function App() {
             <Route path="/twin/history" element={<TwinHistoryPage />} />
             <Route path="/twin/compare" element={<TwinComparisonPage />} />
             <Route path="/records" element={<HealthRecordsPage />} />
+            <Route path="/records/new-log" element={<DailyLogPage />} />
             <Route path="/vitals" element={<VitalsUploadPage />} />
             <Route path="/ai-assistant" element={<AiAssistantPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/profile" element={<EditProfilePage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/audit-logs" element={<AuditTrailPage />} />
           </Route>

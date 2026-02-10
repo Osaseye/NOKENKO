@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { useNavigate } from 'react-router-dom';
 import { useTwin } from '@/hooks/useTwin';
+import { format } from 'date-fns';
 
 export const DigitalTwinPage = () => {
     const navigate = useNavigate();
@@ -10,9 +11,30 @@ export const DigitalTwinPage = () => {
     const [isGenerating, setIsGenerating] = useState(false);
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     
-    // Mock data for highlighting
-    // Mapping our health alerts to muscles
-    const healthData: any[] = [];
+    // Visualize Systems on Body Map
+    // We map internal systems to surface anatomy for the visualization
+    const healthData = twin ? [
+        { 
+            name: 'chest', 
+            value: twin.systems?.cardiovascular, 
+            reason: twin.systems?.cardiovascular && twin.systems.cardiovascular < 80 ? 'Cardiovascular stress detected' : undefined 
+        },
+        { 
+            name: 'abs', 
+            value: twin.systems?.digestive, 
+            reason: twin.systems?.digestive && twin.systems.digestive < 75 ? 'Digestive imbalance' : undefined
+        },         
+        { 
+            name: 'head', 
+            value: twin.systems?.nervous, 
+            reason: undefined
+        },          
+        { 
+            name: 'upper-back', 
+            value: twin.systems?.respiratory, 
+            reason: twin.systems?.respiratory && twin.systems.respiratory < 80 ? 'Respiratory efficiency low' : undefined
+        } 
+    ] : [];
 
     const handleGenerateTwin = () => {
         setIsGenerating(true);
@@ -64,7 +86,9 @@ export const DigitalTwinPage = () => {
                             Live Snapshot
                         </span>
                     </div>
-                    <p className="text-sm text-slate-500">Last synced: -- • Version --</p>
+                    <p className="text-sm text-slate-500">
+                        Last synced: {twin?.updatedAt ? format(twin.updatedAt.toDate(), 'MMM d, yyyy') : '--'} • Version {twin?.history?.length || 1}.0
+                    </p>
                 </div>
                 <div className="mt-4 flex flex-wrap md:mt-0 md:ml-4 gap-3">
                     <button 
@@ -97,7 +121,7 @@ export const DigitalTwinPage = () => {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
                 {/* Visualizer Column */}
                 <div className="xl:col-span-1 min-w-[300px]">
-                    <div className="bg-white shadow-sm rounded-2xl p-4 sm:p-6 h-[750px] lg:h-[850px] border border-slate-200 flex flex-col relative overflow-hidden">
+                    <div className="bg-white shadow-sm rounded-2xl p-4 sm:p-6 min-h-[950px] h-auto border border-slate-200 flex flex-col relative">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <span className="material-symbols-outlined text-9xl">accessibility_new</span>
                         </div>
@@ -122,16 +146,17 @@ export const DigitalTwinPage = () => {
                                     type={twinView} 
                                     highlightedMuscles={healthData}
                                     height={550} 
+                                    gender={twin?.attributes?.gender as 'male' | 'female' || 'female'}
                                 />
                                 <div className="flex gap-6 mt-4 w-full justify-center border-t border-slate-100 pt-4">
                                     <div className="flex flex-col items-center">
                                         <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Height</span>
-                                        <span className="text-lg font-bold text-slate-900">-- <span className="text-sm font-medium text-slate-500">cm</span></span>
+                                        <span className="text-lg font-bold text-slate-900">{twin?.attributes?.height || '--'} <span className="text-sm font-medium text-slate-500">cm</span></span>
                                     </div>
                                     <div className="w-px bg-slate-200"></div>
                                     <div className="flex flex-col items-center">
                                         <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Weight</span>
-                                        <span className="text-lg font-bold text-slate-900">-- <span className="text-sm font-medium text-slate-500">kg</span></span>
+                                        <span className="text-lg font-bold text-slate-900">{twin?.attributes?.weight || '--'} <span className="text-sm font-medium text-slate-500">kg</span></span>
                                     </div>
                                 </div>
                              </div>
@@ -160,12 +185,12 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-rose-500 bg-rose-50 p-1.5 rounded-lg text-sm">favorite</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">--</span>
+                                <span className="text-2xl font-bold text-slate-900">{twin?.metrics?.heartRate || '--'}</span>
                                 <span className="ml-1 text-xs text-slate-500">bpm</span>
                             </div>
-                            <div className="mt-2 text-xs text-green-600 flex items-center font-medium">
-                                <span className="material-symbols-outlined text-xs mr-0.5">trending_flat</span>
-                                Normal
+                            <div className="mt-2 text-xs text-slate-500 flex items-center font-medium">
+                                <span className="material-symbols-outlined text-xs mr-0.5">monitor_heart</span>
+                                Latest Reading
                             </div>
                         </div>
                         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
@@ -174,40 +199,44 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-primary bg-blue-50 p-1.5 rounded-lg text-sm">compress</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">--</span>
+                                <span className="text-2xl font-bold text-slate-900">
+                                    {twin?.metrics?.systolic && twin?.metrics?.diastolic 
+                                        ? `${twin.metrics.systolic}/${twin.metrics.diastolic}` 
+                                        : '--'}
+                                </span>
                                 <span className="ml-1 text-xs text-slate-500">mmHg</span>
                             </div>
-                            <div className="mt-2 text-xs text-amber-500 flex items-center font-medium">
-                                <span className="material-symbols-outlined text-xs mr-0.5">arrow_drop_up</span>
-                                Pre-hypertensive
+                            <div className="mt-2 text-xs text-slate-500 flex items-center font-medium">
+                                <span className="material-symbols-outlined text-xs mr-0.5">history</span>
+                                Latest Reading
                             </div>
                         </div>
                         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium text-slate-500">Blood Glucose</span>
-                                <span className="material-symbols-outlined text-purple-500 bg-purple-50 p-1.5 rounded-lg text-sm">water_drop</span>
+                                <span className="text-sm font-medium text-slate-500">Body Temp</span>
+                                <span className="material-symbols-outlined text-amber-500 bg-amber-50 p-1.5 rounded-lg text-sm">thermometer</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">--</span>
-                                <span className="ml-1 text-xs text-slate-500">mmol/L</span>
+                                <span className="text-2xl font-bold text-slate-900">{twin?.metrics?.temperature || '--'}</span>
+                                <span className="ml-1 text-xs text-slate-500">°C</span>
                             </div>
-                            <div className="mt-2 text-xs text-green-600 flex items-center font-medium">
-                                <span className="material-symbols-outlined text-xs mr-0.5">check</span>
-                                Optimal
+                            <div className="mt-2 text-xs text-slate-500 flex items-center font-medium">
+                                <span className="material-symbols-outlined text-xs mr-0.5">thermostat</span>
+                                Latest Reading
                             </div>
                         </div>
                         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium text-slate-500">Oxygen Sat</span>
-                                <span className="material-symbols-outlined text-teal-500 bg-teal-50 p-1.5 rounded-lg text-sm">air</span>
+                                <span className="text-sm font-medium text-slate-500">Weight</span>
+                                <span className="material-symbols-outlined text-teal-500 bg-teal-50 p-1.5 rounded-lg text-sm">monitor_weight</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">--</span>
-                                <span className="ml-1 text-xs text-slate-500">%</span>
+                                <span className="text-2xl font-bold text-slate-900">{twin?.attributes?.weight || '--'}</span>
+                                <span className="ml-1 text-xs text-slate-500">kg</span>
                             </div>
-                            <div className="mt-2 text-xs text-green-600 flex items-center font-medium">
-                                <span className="material-symbols-outlined text-xs mr-0.5">trending_flat</span>
-                                Excellent
+                            <div className="mt-2 text-xs text-slate-500 flex items-center font-medium">
+                                <span className="material-symbols-outlined text-xs mr-0.5">update</span>
+                                Current
                             </div>
                         </div>
                     </div>
@@ -223,32 +252,13 @@ export const DigitalTwinPage = () => {
                                 View Full History
                             </button>
                         </div>
-                        <ul className="divide-y divide-slate-100">
-                            {[
-                                { title: 'Annual Checkup', provider: 'General Hospital', date: 'Oct 24, 2024', status: 'Completed', statusColor: 'green', color: 'blue', icon: 'stethoscope' },
-                                { title: 'Vaccination', provider: 'City Clinic', date: 'Sep 12, 2024', status: 'Done', statusColor: 'green', color: 'purple', icon: 'vaccines' }
-                            ].map((item, idx) => (
-                                <li key={idx} className="px-6 py-4 hover:bg-slate-50 transition-colors cursor-pointer">
-                                    <div className="flex justify-between items-center">
-                                        <div className="flex gap-4 items-center">
-                                            <div className={`flex-shrink-0 h-10 w-10 rounded-full bg-${item.color}-100 flex items-center justify-center text-${item.color}-600`}>
-                                                <span className="material-symbols-outlined">{item.icon}</span>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-bold text-slate-900">{item.title}</p>
-                                                <p className="text-sm text-slate-500">{item.provider}</p>
-                                            </div>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="text-sm text-slate-900 font-medium mb-1">{item.date}</p>
-                                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-${item.statusColor}-100 text-${item.statusColor}-700`}>
-                                                {item.status}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="p-8 text-center">
+                            <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 mb-4">
+                                <span className="material-symbols-outlined text-slate-400 text-2xl">history</span>
+                            </div>
+                            <h3 className="text-sm font-semibold text-slate-900 mb-1">No timeline events</h3>
+                            <p className="text-sm text-slate-500">Clinical events will appear here.</p>
+                        </div>
                     </div>
 
                     {/* My Bio-Metrics Card */}
@@ -280,15 +290,24 @@ export const DigitalTwinPage = () => {
                                     </div>
                                 </div>
 
-                                <div className="border-t border-white/20 pt-4 flex flex-wrap gap-3">
-                                    <div className="flex items-center text-xs bg-white/20 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/10">
-                                        <span className="w-2 h-2 bg-green-400 rounded-full mr-2 shadow-[0_0_8px_rgba(74,222,128,0.5)]"></span>
-                                        Model v4.2 Active
+                                <div className="border-t border-white/20 pt-4 flex flex-wrap gap-3 items-center justify-between">
+                                    <div className="flex gap-3">
+                                        <div className="flex items-center text-xs bg-white/20 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/10">
+                                            <span className="w-2 h-2 bg-green-400 rounded-full mr-2 shadow-[0_0_8px_rgba(74,222,128,0.5)]"></span>
+                                            Version {twin?.history?.length || 1}.0 Active
+                                        </div>
+                                        <div className="flex items-center text-xs bg-white/20 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/10">
+                                            <span className="material-symbols-outlined text-sm mr-1.5">lock</span>
+                                            Encrypted
+                                        </div>
                                     </div>
-                                    <div className="flex items-center text-xs bg-white/20 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/10">
-                                        <span className="material-symbols-outlined text-sm mr-1.5">lock</span>
-                                        End-to-End Encrypted
-                                    </div>
+                                    <button 
+                                        onClick={() => navigate('/twin/history')}
+                                        className="text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full backdrop-blur-sm border border-white/10 transition-colors flex items-center"
+                                    >
+                                        <span className="material-symbols-outlined text-sm mr-1.5">history</span>
+                                        History
+                                    </button>
                                 </div>
                             </div>
                         </div>

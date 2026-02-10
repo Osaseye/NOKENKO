@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createClinicalRecord } from '@/services/db/recordService';
+import { regenerateTwinAnalysis } from '@/services/db/twinService';
 import { useAuth } from '@/context/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -77,6 +78,10 @@ export const NewClinicalRecordPage = () => {
                 },
                 medications: medications
             });
+
+            // Trigger Patient Digital Twin Update
+            toast.loading("Updating Patient Twin...");
+            await regenerateTwinAnalysis(id, { formData, medications }, 'record');
 
             toast.success("Clinical Record Saved & Twin Regenerated");
             navigate(`/doctor/patients/${id}/record-success`);

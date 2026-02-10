@@ -2,13 +2,66 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import QRCode from "react-qr-code";
 import { useAuth } from '@/context/AuthContext';
+import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/services/firebase';
+import toast from 'react-hot-toast';
 
 export const QrScanPage = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const [scanState, setScanState] = useState<'scanning' | 'success'>('scanning');
+  const [timeLeft, setTimeLeft] = useState(300); // 5 minutes in seconds
+  const [allowFullRecords, setAllowFullRecords] = useState(false);
+  const [sessionId] = useState(() => `scan_${Math.random().toString(36).substr(2, 9)}`);
 
-  // We are just displaying the code, scanning happens on the doctor's device
+  // Timer Countdown
+  useEffect(() => {
+    if (scanState === 'success' || timeLeft <= 0) return;
+    const interval = setInterval(() => setTimeLeft(t => t - 1), 1000);
+    return () => clearInterval(interval);
+  }, [timeLeft, scanState]);
+
+  // Format time MM:SS
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // Create session and listen for scan
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+
+    // Create initial session document
+    const sessionRef = doc(db, 'qr_sessions', sessionId);
+    setDoc(sessionRef, {
+        patientId: currentUser.uid,
+        status: 'waiting',
+        allowFullRecords: allowFullRecords,
+        createdAt: serverTimestamp(),
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000) // 5 mins from now
+    });
+
+    // Listen for changes
+    const unsubscribe = onSnapshot(sessionRef, (snapshot) => {
+        const data = snapshot.data();
+        if (data && data.status === 'scanned') {
+            setScanState('success');
+            toast.success("Provider connected successfully!");
+            // Optional: navigate away after delay
+        }
+    });
+
+    return () => unsubscribe();
+  }, [currentUser, sessionId, allowFullRecords]); // Re-create if permission toggle changes essentially
+
+  // Update permission toggle in realtime if session exists
+  const togglePermission = () => {
+      const newVal = !allowFullRecords;
+      setAllowFullRecords(newVal);
+      // Update existing session doc
+      setDoc(doc(db, 'qr_sessions', sessionId), { allowFullRecords: newVal }, { merge: true });
+  };
   // But we might want to listen for when the connection is established to show success state
   // For now, we just show the code.
   
@@ -84,7 +137,6 @@ export const QrScanPage = () => {
         {/* QR Card Component */}
         <div 
             className={`relative flex flex-col items-center rounded-2xl bg-white p-5 shadow-xl border transition-all duration-500 ${scanState === 'success' ? 'border-green-200 shadow-green-100 scale-105' : 'border-slate-100'}`}
-            onClick={handleSimulateScan}
         >
           {/* Brightness Indicator / Success Badge */}
           <div className={`mb-5 flex items-center gap-2 rounded-full px-3 py-1 text-[10px] font-semibold border transition-colors duration-300 ${scanState === 'success' ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-50 text-yellow-700 border-yellow-100'}`}>
@@ -103,15 +155,17 @@ export const QrScanPage = () => {
                     <div className="absolute top-0 right-0 w-5 h-5 border-t-4 border-r-4 border-blue-600 rounded-tr-lg -mt-1 -mr-1"></div>
                     <div className="absolute bottom-0 left-0 w-5 h-5 border-b-4 border-l-4 border-blue-600 rounded-bl-lg -mb-1 -ml-1"></div>
                     <div className="absolute bottom-0 right-0 w-5 h-5 border-b-4 border-r-4 border-blue-600 rounded-br-lg -mb-1 -mr-1"></div>
-                    {/* The QR Code - Real generated code */}
+                    {/* The QR Code - Real generated code containing session ID */}
                     <div style={{ height: "100%", margin: "0 auto", maxWidth: 200, width: "100%" }}>
                         <QRCode
                             size={256}
                             style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-                            value={currentUser?.uid || "NO_USER_ID"}
+                            value={JSON.stringify({ sessionId, patientId: currentUser?.uid })}
                             viewBox={`0 0 256 256`}
                         />
                     </div>
+                    {/* Helper for Simulation/Manual Entry */}
+                    <p className="absolute bottom-1 text-[9px] text-slate-300 font-mono select-all" title="Share this code for manual entry">{sessionId}</p>
                 </div>
              ) : (
 
@@ -133,10 +187,35 @@ export const QrScanPage = () => {
             </div>
             {scanState === 'scanning' && (
                 <div className="text-xs font-medium text-slate-400 tabular-nums">
-                Expires in <span className="text-slate-900 font-bold">04:59</span>
+                Expires in <span className="text-slate-900 font-bold">{formatTime(timeLeft)}</span>
                 </div>
             )}
           </div>
+        </div>
+        
+        {/* Permission Toggle */}
+        <div className="w-full bg-blue-50/50 rounded-xl p-3 border border-blue-100 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-blue-600">history</span>
+                <div className="text-xs">
+                    <p className="font-bold text-slate-900">Share Full History</p>
+                    <p className="text-slate-500">Allow access to past records</p>
+                </div>
+            </div>
+            <div className="relative inline-block w-10 h-5 align-middle select-none transition duration-200 ease-in">
+                <input 
+                    checked={allowFullRecords}
+                    onChange={togglePermission}
+                    type="checkbox" 
+                    name="toggle" 
+                    id="toggle" 
+                    className="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-slate-300 appearance-none cursor-pointer transition-all duration-300 left-0"
+                />
+                <label 
+                    htmlFor="toggle" 
+                    className={`toggle-label block overflow-hidden h-5 rounded-full cursor-pointer transition-colors duration-300 ${allowFullRecords ? 'bg-primary' : 'bg-slate-300'}`}
+                ></label>
+            </div>
         </div>
         
         {/* Patient Identity Footer */}
@@ -144,15 +223,24 @@ export const QrScanPage = () => {
           <div className="flex items-center gap-3">
             {/* Avatar */}
             <div className="relative">
-               {/* Using Patient Avatar (e.g., Amara from profile) */}
-              <div className="size-10 rounded-full bg-slate-200 bg-center bg-cover border-2 border-white shadow-sm" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDcbofhLyGzORBrfSuEnr-ccikn8oSXqU81X2IjrrfBtQsFdL7-HF7h_NHUGpzicsbixqP9GSNGkblvusUeQw7gJAPWM_Zi8R4cDzNjAOwoHy4DtvDvK59_MCX0IpMeHV3ZulzfYUrbTeWeb0FXz-DzPtD3pg-vDWkx6EVX_MHtJJ6_PHSZgTUz5yH3iL8XW9PmO7c3H3CSSt1F-s69lyuRc2EjXu-rkPRdIH3XaV46Z1EuHq9EYPIz2NfKUodarK_nlw_evM1P4gVc")' }}>
-              </div>
+               {/* Using Patient Avatar */}
+               {currentUser?.photoURL ? (
+                  <div className="size-10 rounded-full bg-slate-200 bg-center bg-cover border-2 border-white shadow-sm" style={{ backgroundImage: `url("${currentUser.photoURL}")` }}></div>
+               ) : (
+                  <div className="size-10 rounded-full bg-slate-200 flex items-center justify-center border-2 border-white shadow-sm text-slate-500 font-bold">
+                    {currentUser?.displayName ? currentUser.displayName[0] : 'U'}
+                  </div>
+               )}
               <div className="absolute bottom-0 right-0 size-3 rounded-full bg-green-500 border-2 border-white" title="Online"></div>
             </div>
             {/* Text Info */}
             <div className="flex flex-col">
-              <h3 className="text-sm font-bold text-slate-900 leading-tight">Segun Adebayo (You)</h3>
-              <p className="text-[10px] font-mono font-medium text-slate-500 tracking-wide mt-0.5">UHR-ID: NG-8829-1029</p>
+              <h3 className="text-sm font-bold text-slate-900 leading-tight">
+                {currentUser?.displayName || 'Unknown User'} (You)
+              </h3>
+              <p className="text-[10px] font-mono font-medium text-slate-500 tracking-wide mt-0.5">
+                UHR-ID: {currentUser?.uid ? `NK-${currentUser.uid.substring(0, 6).toUpperCase()}` : '...'}
+              </p>
             </div>
           </div>
           {/* Verification Badge */}
