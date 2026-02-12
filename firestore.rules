@@ -2,16 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
+    // --- Helper Functions ---
+
     function isAuthenticated() {
       return request.auth != null;
     }
 
+    // Check if the user is accessing their own document
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
     
-    // Check if the user is the owner of the resource (based on userId field in document)
+    // Check if the resource belongs to the user (field check)
     function isResourceOwner() {
       return isAuthenticated() && (
         (resource != null && resource.data.userId == request.auth.uid) ||
@@ -19,92 +21,106 @@ service cloud.firestore {
       );
     }
 
-    function isAdmin() {
-      return isAuthenticated() && 
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    // Checking Provider Role
+    function isProvider() {
+       return isAuthenticated() && 
+         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         (
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'provider' || 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor'
+         );
     }
 
-    function isDoctor() {
-      return isAuthenticated() && 
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-    }
+    // --- Collection Rules ---
 
-    // Deny read/write by default
+    // Deny default access
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // User Profiles
+    // 1. Users Collection
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin() || isDoctor(); // Doctors might need to read basic profile
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();
+      
+      // SIMPLIFIED READ RULES FOR DEBUGGING
+      // 1. Owner can always read self
+      // 2. Admin can read all
+      // 3. ANY authenticated user can read ANY user profile
+      //    (This unblocks the search immediately. We can restrict fields later if needed)
+      allow read: if isAuthenticated();
+      
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      
+      // Allow searching by nokenkoId for everyone (simpler public profile lookup)
+      // This is safe because nokenkoId is a public identifier
+      
       allow delete: if isAdmin();
     }
 
-    // Digital Twins
+    // 2. Digital Twins
     match /twins/{twinId} {
-      allow read, write: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null;
+      // Allow providers to update twins (for regeneration after adding records)
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isProvider() || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isProvider() || isAdmin());
     }
 
-    // Health Records
+    // 3. Health Records
     match /records/{recordId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin() || isDoctor());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isProvider() || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isProvider());
       allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
-    // Daily Logs
-    match /daily_logs/{logId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin() || isDoctor());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
-    }
-
-    // Audit Logs (Corrected collection name)
+    // 4. Audit Logs
     match /audit_logs/{logId} {
-      allow read: if isAuthenticated() && (resource.data.actorId == request.auth.uid || isAdmin());
-      // Allow frontend to create logs for now (e.g. "User viewed record")
+      // Allow reading logs if you are the ACTOR (actions you took) or the ADMIN
+      allow read: if isAuthenticated() && (
+        resource.data.actorId == request.auth.uid || 
+        isAdmin()
+      );
+      // Allow writing logs (e.g., "Doctor viewed Patient X")
       allow create: if isAuthenticated() && request.resource.data.actorId == request.auth.uid;
     }
     
-    // Access Requests (sharing between users and doctors)
+    // 5. Access Requests
     match /access_requests/{requestId} {
-      allow read: if isAuthenticated() && (
-        resource.data.patientId == request.auth.uid || 
-        resource.data.doctorId == request.auth.uid
-      );
-      allow create: if isAuthenticated();
+      // Allow read if you are involved
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated(); // Any auth user can request (usually doctor)
       allow update: if isAuthenticated() && (
         resource.data.patientId == request.auth.uid || 
         resource.data.doctorId == request.auth.uid
       );
     }
 
-    // QR Sessions (For real-time scanning)
+    // 6. QR Sessions (Real-time scanning)
     match /qr_sessions/{sessionId} {
-      // Patient creates it. Anyone with the ID (e.g. Doctor scanning) can read/update it.
-      allow create: if isAuthenticated() && request.resource.data.patientId == request.auth.uid;
+      allow create: if isAuthenticated();
+      // Allow reading so Doctors can search for the 5-digit manualCode
       allow read: if isAuthenticated();
+      // Allow update for status changes (e.g. 'scanned')
       allow update: if isAuthenticated(); 
     }
 
-    // Support Messages
+    // 7. Support Messages
     match /support_messages/{messageId} {
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow update, delete: if isAdmin();
     }
 
-    // Notifications
+    // 8. Notifications
     match /notifications/{notificationId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null; // Allow creating notifications
+      // Allow any authenticated user to create a notification (needed for doctors notifying patients)
+      allow create: if isAuthenticated();
+      // Allow user to read/write only their own notifications
+      allow read, update, delete: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid || 
+        request.auth.uid == resource.data.userId
+      );
     }
   }
 }

@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { auth } from '@/services/firebase';
+import { createUserProfile } from '@/services/db/userService';
+import toast from 'react-hot-toast';
 
 export const ProviderRegisterPage = () => {
   const navigate = useNavigate();
@@ -22,7 +26,13 @@ export const ProviderRegisterPage = () => {
     if (error) setError('');
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const generateDoctorId = () => {
+      const random = Math.floor(Math.random() * 900000) + 100000;
+      const year = new Date().getFullYear().toString().slice(-2);
+      return `DR-${year}-${random}`;
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Validation
@@ -38,12 +48,44 @@ export const ProviderRegisterPage = () => {
     }
 
     setIsLoading(true);
+    setError('');
 
-    // Simulate API Call
-    setTimeout(() => {
+    try {
+        // 1. Create Auth User
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // 2. Update Auth Profile
+        const fullName = `Dr. ${firstName} ${lastName}`;
+        await updateProfile(user, {
+            displayName: fullName
+        });
+
+        // 3. Generate Nokenko ID
+        const nokenkoId = generateDoctorId();
+
+        // 4. Create Database Profile
+        await createUserProfile(user.uid, {
+            email,
+            displayName: fullName,
+            role: 'provider',
+            nokenkoId,
+            professionalInfo: {
+                licenseNumber,
+                facility,
+                specialty: 'General Practice' // Default
+            }
+        });
+
+        toast.success("Account created successfully!");
+        navigate('/doctor/onboarding'); // Or dashboard if no onboarding needed
+        
+    } catch (err: any) {
+        console.error("Registration Error:", err);
+        setError(err.message || 'Failed to register. Please try again.');
+    } finally {
         setIsLoading(false);
-        navigate('/doctor/onboarding');
-    }, 1500);
+    }
   };
 
   return (
@@ -201,20 +243,18 @@ export const ProviderRegisterPage = () => {
             {/* Facility Select */}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-slate-700 ml-1">Facility</label>
-              <div className="relative">
-                <select 
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <span className="material-symbols-outlined text-slate-400 text-[20px]">domain</span>
+                </div>
+                <input 
                   name="facility"
                   value={formData.facility}
                   onChange={handleInputChange}
-                  className="w-full h-10 appearance-none rounded-lg border border-slate-200 bg-slate-50 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all sm:text-sm pl-4 pr-10"
-                >
-                  <option disabled value="">Search facility...</option>
-                  <option value="LUTH">Lagos University Teaching Hospital</option>
-                  <option value="NHA">National Hospital Abuja</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
-                  <span className="material-symbols-outlined text-[20px]">domain</span>
-                </div>
+                  className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm" 
+                  placeholder="Enter your Hospital or Clinic Name" 
+                  type="text"
+                />
               </div>
             </div>
             

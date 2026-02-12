@@ -14,7 +14,15 @@ export interface UserProfile {
   
   // Role-specific fields
   providerId?: string; // For doctors
-  licenseNumber?: string; // For doctors
+  medicalLicenseNumber?: string; // Renamed from licenseNumber to match usage
+  licenseNumber?: string; // valid alias
+  nokenkoId?: string; // Public ID (DR-xxx or P-xxx)
+  facility?: string | { name: string; address?: string }; // Supports simple string or structured object
+  professionalInfo?: {
+      specialty?: string;
+      bio?: string;
+      yearsExperience?: string | number;
+  };
   
   // Citizen specific
   twinId?: string; // Pointer to their Digital Twin

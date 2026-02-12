@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/services/firebase';
+import toast from 'react-hot-toast';
 
 export const ProviderLoginPage = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
-    licenseNumber: '',
-    facility: '',
+    email: '',
     password: ''
   });
 
@@ -19,22 +21,28 @@ export const ProviderLoginPage = () => {
     if (error) setError('');
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     
     // Validation
-    if (!formData.licenseNumber || !formData.password || !formData.facility) {
+    if (!formData.email || !formData.password) {
       setError('Please provide all credentials to proceed.');
       return;
     }
 
     setIsLoading(true);
 
-    // Simulate API Login
-    setTimeout(() => {
-      setIsLoading(false);
-      navigate('/doctor/dashboard');
-    }, 1500);
+    try {
+        await signInWithEmailAndPassword(auth, formData.email, formData.password);
+        toast.success("Welcome back, Doctor!");
+        navigate('/doctor/dashboard');
+    } catch (err: any) {
+        console.error("Login Error:", err);
+        setError('Invalid credentials. Please try again.');
+        toast.error("Login failed");
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   return (
@@ -126,41 +134,21 @@ export const ProviderLoginPage = () => {
               </div>
             )}
 
-            {/* License ID Field */}
+            {/* Email Field */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700 ml-1">License Number</label>
+              <label className="text-sm font-semibold text-slate-700 ml-1">Work Email</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <span className="material-symbols-outlined text-slate-400 text-[20px]">id_card</span>
+                  <span className="material-symbols-outlined text-slate-400 text-[20px]">mail</span>
                 </div>
                 <input 
-                  name="licenseNumber"
-                  value={formData.licenseNumber}
+                  name="email"
+                  value={formData.email}
                   onChange={handleInputChange}
                   className={`w-full h-10 rounded-lg border ${error ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-slate-50'} text-slate-900 placeholder:text-slate-400 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm`}
-                  placeholder="e.g. 123456" 
-                  type="text"
+                  placeholder="doctor@hospital.com" 
+                  type="email"
                 />
-              </div>
-            </div>
-            
-            {/* Facility Select */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700 ml-1">Select Facility</label>
-              <div className="relative">
-                <select 
-                  name="facility"
-                  value={formData.facility}
-                  onChange={handleInputChange}
-                  className="w-full h-10 appearance-none rounded-lg border border-slate-200 bg-slate-50 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all sm:text-sm pl-4 pr-10"
-                >
-                  <option disabled value="">Search facility...</option>
-                  <option value="LUTH">Lagos University Teaching Hospital</option>
-                  <option value="NHA">National Hospital Abuja</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
-                  <span className="material-symbols-outlined text-[20px]">domain</span>
-                </div>
               </div>
             </div>
             

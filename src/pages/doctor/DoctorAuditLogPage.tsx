@@ -1,6 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { getUserAuditHistory } from '@/services/api/auditService';
+import { formatDateTime } from '@/utils/dateFormatter';
+import type { AuditLog } from '@/types';
 
 export const DoctorAuditLogPage = () => {
+    const { currentUser } = useAuth();
+    const [logs, setLogs] = useState<AuditLog[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchLogs = async () => {
+            if (currentUser?.uid) {
+                try {
+                    const data = await getUserAuditHistory(currentUser.uid);
+                    setLogs(data);
+                } catch (error) {
+                    console.error("Error fetching logs", error);
+                } finally {
+                    setLoading(false);
+                }
+            }
+        };
+        fetchLogs();
+    }, [currentUser]);
+
     return (
         <div className="flex-1 bg-[#f6f7f8] min-h-full font-display text-[#0e171b] p-8">
             <div className="max-w-[1200px] w-full mx-auto flex flex-col gap-6">
@@ -78,14 +102,39 @@ export const DoctorAuditLogPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                <tr>
-                                    <td colSpan={4} className="px-6 py-12 text-center text-slate-400 text-sm">
-                                        <div className="flex flex-col items-center gap-2">
-                                            <span className="material-symbols-outlined text-4xl text-slate-300">manage_search</span>
-                                            <p>No audit logs found for this period.</p>
-                                        </div>
-                                    </td>
-                                </tr>
+                                {loading ? (
+                                    <tr><td colSpan={4} className="p-8 text-center text-slate-500">Loading audit trail...</td></tr>
+                                ) : logs.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={4} className="px-6 py-12 text-center text-slate-400 text-sm">
+                                            <div className="flex flex-col items-center gap-2">
+                                                <span className="material-symbols-outlined text-4xl text-slate-300">manage_search</span>
+                                                <p>No audit logs found for this period.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    logs.map((log) => (
+                                        <tr key={log.id} className="hover:bg-slate-50 transition-colors">
+                                            <td className="px-6 py-4 text-slate-600 font-mono text-xs font-semibold">{formatDateTime(log.timestamp)}</td>
+                                            <td className="px-6 py-4 text-slate-900 text-sm font-bold font-mono">
+                                                {log.resourceId ? `...${log.resourceId.slice(-6)}` : 'N/A'}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold leading-none ${
+                                                    log.action.includes('ACCESS') ? 'bg-blue-50 text-blue-700' :
+                                                    log.action.includes('VIEW') ? 'bg-emerald-50 text-emerald-700' :
+                                                    'bg-slate-100 text-slate-700'
+                                                }`}>
+                                                    {log.action}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 text-slate-500 text-sm">
+                                                {log.metadata?.ip || '192.168.x.x'} <span className="text-slate-300 mx-1">•</span> Web Client
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
                             </tbody>
                         </table>
                     </div>

@@ -6,6 +6,12 @@ import { getPendingRequestsForPatient, respondToAccessRequest } from '@/services
 import type { AccessRequest } from '@/services/db/doctorService';
 import toast from 'react-hot-toast';
 
+// Helper to safely extract metric values which might be objects { value, trend }
+const getVal = (val: any) => {
+    if (val && typeof val === 'object' && 'value' in val) return val.value;
+    return val;
+}
+
 export const DashboardPage = () => {
   const { currentUser } = useAuth();
   const { twin, loading: twinLoading } = useTwin();
@@ -244,14 +250,14 @@ export const DashboardPage = () => {
             <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Heart Rate</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">{twin?.metrics?.heartRate || '--'}</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">{getVal(twin?.metrics?.heartRate) || '--'}</span>
             <span className="text-sm text-slate-400 font-medium mb-1">bpm</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
           <p className="text-xs text-slate-400 mt-2 font-medium">
-             {twin?.metrics?.heartRate ? 'Recorded' : 'No data'}
+             {getVal(twin?.metrics?.heartRate) ? 'Recorded' : 'No data'}
           </p>
         </div>
 
@@ -265,7 +271,7 @@ export const DashboardPage = () => {
           </div>
           <div className="flex items-end space-x-1 mb-3">
             <span className="text-3xl font-bold text-slate-900 tracking-tight">
-                {twin?.metrics?.systolic && twin?.metrics?.diastolic ? `${twin.metrics.systolic}/${twin.metrics.diastolic}` : '--/--'}
+                {getVal(twin?.metrics?.systolic) && getVal(twin?.metrics?.diastolic) ? `${getVal(twin?.metrics?.systolic)}/${getVal(twin?.metrics?.diastolic)}` : '--/--'}
             </span>
             <span className="text-sm text-slate-400 font-medium mb-1">mmHg</span>
           </div>
@@ -273,7 +279,7 @@ export const DashboardPage = () => {
             <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
            <p className="text-xs text-slate-400 mt-2 font-medium">
-             {twin?.metrics?.systolic ? 'Recorded' : 'No data'}
+             {getVal(twin?.metrics?.systolic) ? 'Recorded' : 'No data'}
            </p>
         </div>
 
@@ -286,14 +292,14 @@ export const DashboardPage = () => {
              <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Temperature</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">{twin?.metrics?.temperature || '--'}</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">{getVal(twin?.metrics?.temperature) || '--'}</span>
             <span className="text-sm text-slate-400 font-medium mb-1">°C</span>
           </div>
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div className="h-full bg-slate-200 w-full rounded-full"></div>
           </div>
            <p className="text-xs text-slate-400 mt-2 font-medium">
-             {twin?.metrics?.temperature ? 'Recorded' : 'No data'}
+             {getVal(twin?.metrics?.temperature) ? 'Recorded' : 'No data'}
            </p>
         </div>
 
@@ -306,11 +312,11 @@ export const DashboardPage = () => {
              <span className="font-bold text-slate-500 text-xs uppercase tracking-wide">Weight</span>
           </div>
           <div className="flex items-end space-x-1 mb-3">
-            <span className="text-3xl font-bold text-slate-900 tracking-tight">{twin?.attributes?.weight || '--'}</span>
+            <span className="text-3xl font-bold text-slate-900 tracking-tight">{getVal(twin?.attributes?.weight) || '--'}</span>
             <span className="text-sm text-slate-400 font-medium mb-1">kg</span>
           </div>
           <div className="mt-3 flex items-center space-x-1 text-xs text-slate-400 bg-slate-50 w-max px-2 py-1 rounded-lg font-bold">
-            {twin?.attributes?.weight ? (
+            {getVal(twin?.attributes?.weight) ? (
                  <>
                     <span className="material-symbols-outlined text-[14px] text-green-500">check_circle</span>
                     <span className="text-slate-600">Recorded</span>

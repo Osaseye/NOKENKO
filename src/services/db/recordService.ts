@@ -173,7 +173,7 @@ export const createClinicalRecord = async (
 
     // 3. REGENERATE DIGITAL TWIN (Client-Side Simulation of Cloud Logic)
     if (twinId && data.vitals) {
-        const { sysBP, diaBP, heartRate } = data.vitals;
+        const { sysBP, diaBP, heartRate, temp } = data.vitals;
         
         // Simple logic for status update
         let newStatus = currentTwinData.status || 'Normal';
@@ -206,15 +206,10 @@ export const createClinicalRecord = async (
             updatedAt: serverTimestamp(),
             metrics: {
                 ...currentTwinData.metrics,
-                bloodPressure: {
-                    systolic: sysBP || currentTwinData.metrics?.bloodPressure?.systolic,
-                    diastolic: diaBP || currentTwinData.metrics?.bloodPressure?.diastolic,
-                    lastUpdated: new Date().toISOString()
-                },
-                heartRate: {
-                    value: heartRate || currentTwinData.metrics?.heartRate?.value,
-                    trend: heartRate && heartRate > 100 ? 'rising' : 'stable'
-                }
+                systolic: sysBP || currentTwinData.metrics?.systolic,
+                diastolic: diaBP || currentTwinData.metrics?.diastolic,
+                heartRate: heartRate || currentTwinData.metrics?.heartRate,
+                temperature: temp || currentTwinData.metrics?.temperature
             },
             // Push to history array (limit to last 50 to avoid doc size limits in heavy production usage, but fine for MVP)
             history: [

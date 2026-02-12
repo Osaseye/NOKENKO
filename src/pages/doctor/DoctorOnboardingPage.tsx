@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/services/firebase';
+import toast from 'react-hot-toast';
 
 export const DoctorOnboardingPage = () => {
     const navigate = useNavigate();
+    const { currentUser: user } = useAuth();
     const [step, setStep] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
 
@@ -27,13 +32,33 @@ export const DoctorOnboardingPage = () => {
         if (step > 1) setStep(step - 1);
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
+        if (!user?.uid) return;
         setIsLoading(true);
-        // Simulate API call
-        setTimeout(() => {
-            setIsLoading(false);
+        
+        try {
+            const userRef = doc(db, 'users', user.uid);
+            await updateDoc(userRef, {
+                medicalLicenseNumber: formData.licenseNumber,
+                'professionalInfo.specialty': formData.specialty,
+                'professionalInfo.yearsExperience': formData.yearsExperience,
+                // Saving facility as an object to match Settings Page structure
+                facility: {
+                    name: formData.hospital,
+                    address: '' // Not collected in onboarding
+                },
+                onboardingStatus: 'completed',
+                updatedAt: new Date()
+            });
+            
+            toast.success("Profile verified & setup complete!");
             navigate('/doctor/dashboard');
-        }, 1500);
+        } catch (error) {
+            console.error("Onboarding Error:", error);
+            toast.error("Failed to save profile details. Please try again.");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -162,14 +187,15 @@ export const DoctorOnboardingPage = () => {
                                     <p className="text-slate-500 mb-8">Upload documents to verify your identity and medical license.</p>
                                     
                                     <div className="space-y-6">
-                                        <div className="border-2 border-dashed border-slate-300 rounded-2xl p-8 flex flex-col items-center justify-center text-center hover:border-primary hover:bg-primary/5 transition-all cursor-pointer group">
+                                        <label className="border-2 border-dashed border-slate-300 rounded-2xl p-8 flex flex-col items-center justify-center text-center hover:border-primary hover:bg-primary/5 transition-all cursor-pointer group">
+                                            <input type="file" className="hidden" accept=".pdf,.png,.jpg,.jpeg" onChange={() => alert("File Mock Uploaded!")} />
                                             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                                                 <span className="material-symbols-outlined text-3xl text-slate-400 group-hover:text-primary">upload_file</span>
                                             </div>
                                             <h3 className="font-semibold text-slate-900 mb-1">Upload Medical License</h3>
                                             <p className="text-sm text-slate-500 mb-4">PDF, JPG or PNG (Max 5MB)</p>
-                                            <button className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 shadow-sm group-hover:border-primary group-hover:text-primary">Browse Files</button>
-                                        </div>
+                                            <span className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 shadow-sm group-hover:border-primary group-hover:text-primary">Browse Files</span>
+                                        </label>
 
                                         <div className="bg-blue-50 p-4 rounded-xl flex items-start gap-3">
                                             <span className="material-symbols-outlined text-blue-600 mt-0.5">verified_user</span>

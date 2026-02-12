@@ -185,7 +185,11 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-rose-500 bg-rose-50 p-1.5 rounded-lg text-sm">favorite</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">{twin?.metrics?.heartRate || '--'}</span>
+                                <span className="text-2xl font-bold text-slate-900">
+                                    {(twin?.metrics?.heartRate && typeof twin.metrics.heartRate === 'object' 
+                                        ? (twin.metrics.heartRate as any).value 
+                                        : twin?.metrics?.heartRate) || '--'}
+                                </span>
                                 <span className="ml-1 text-xs text-slate-500">bpm</span>
                             </div>
                             <div className="mt-2 text-xs text-slate-500 flex items-center font-medium">
@@ -200,9 +204,13 @@ export const DigitalTwinPage = () => {
                             </div>
                             <div className="flex items-baseline">
                                 <span className="text-2xl font-bold text-slate-900">
-                                    {twin?.metrics?.systolic && twin?.metrics?.diastolic 
-                                        ? `${twin.metrics.systolic}/${twin.metrics.diastolic}` 
-                                        : '--'}
+                                    {/* Safe extraction for Sys/Dia */}
+                                    {(() => {
+                                        const getVal = (v: any) => (v && typeof v === 'object' ? v.value : v);
+                                        const sys = getVal(twin?.metrics?.systolic);
+                                        const dia = getVal(twin?.metrics?.diastolic);
+                                        return sys && dia ? `${sys}/${dia}` : '--';
+                                    })()}
                                 </span>
                                 <span className="ml-1 text-xs text-slate-500">mmHg</span>
                             </div>
@@ -217,7 +225,11 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-amber-500 bg-amber-50 p-1.5 rounded-lg text-sm">thermometer</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">{twin?.metrics?.temperature || '--'}</span>
+                                <span className="text-2xl font-bold text-slate-900">
+                                    {(twin?.metrics?.temperature && typeof twin.metrics.temperature === 'object' 
+                                        ? (twin.metrics.temperature as any).value 
+                                        : twin?.metrics?.temperature) || '--'}
+                                </span>
                                 <span className="ml-1 text-xs text-slate-500">°C</span>
                             </div>
                             <div className="mt-2 text-xs text-slate-500 flex items-center font-medium">
@@ -231,7 +243,11 @@ export const DigitalTwinPage = () => {
                                 <span className="material-symbols-outlined text-teal-500 bg-teal-50 p-1.5 rounded-lg text-sm">monitor_weight</span>
                             </div>
                             <div className="flex items-baseline">
-                                <span className="text-2xl font-bold text-slate-900">{twin?.attributes?.weight || '--'}</span>
+                                <span className="text-2xl font-bold text-slate-900">
+                                    {(twin?.attributes?.weight && typeof twin.attributes.weight === 'object'
+                                        ? (twin.attributes.weight as any).value
+                                        : twin?.attributes?.weight) || '--'}
+                                </span>
                                 <span className="ml-1 text-xs text-slate-500">kg</span>
                             </div>
                             <div className="mt-2 text-xs text-slate-500 flex items-center font-medium">
@@ -272,20 +288,39 @@ export const DigitalTwinPage = () => {
                                 <div className="flex gap-8 mb-6">
                                     <div>
                                         <p className="text-xs text-blue-200 font-bold uppercase tracking-wider mb-1">Height</p>
-                                        <p className="text-2xl font-bold tracking-tight">{twin?.attributes?.height ? `${twin.attributes.height}cm` : '--'}</p>
+                                        <p className="text-2xl font-bold tracking-tight">
+                                            {(() => {
+                                                const h = twin?.attributes?.height;
+                                                const val = (h && typeof h === 'object') ? (h as any).value : h;
+                                                return val ? `${val}cm` : '--';
+                                            })()}
+                                        </p>
                                     </div>
                                     <div className="w-px bg-white/20"></div>
                                     <div>
                                         <p className="text-xs text-blue-200 font-bold uppercase tracking-wider mb-1">Weight</p>
-                                        <p className="text-2xl font-bold tracking-tight">{twin?.attributes?.weight ? `${twin.attributes.weight}kg` : '--'}</p>
+                                        <p className="text-2xl font-bold tracking-tight">
+                                            {(() => {
+                                                const w = twin?.attributes?.weight;
+                                                const val = (w && typeof w === 'object') ? (w as any).value : w;
+                                                return val ? `${val}kg` : '--';
+                                            })()}
+                                        </p>
                                     </div>
                                     <div className="w-px bg-white/20"></div>
                                     <div>
                                         <p className="text-xs text-blue-200 font-bold uppercase tracking-wider mb-1">BMI</p>
                                         <p className="text-2xl font-bold tracking-tight">
-                                            {twin?.attributes?.height && twin?.attributes?.weight 
-                                                ? (twin.attributes.weight / ((twin.attributes.height/100) ** 2)).toFixed(1)
-                                                : '--'}
+                                            {(() => {
+                                                const getVal = (v: any) => (v && typeof v === 'object' ? v.value : v);
+                                                const h = getVal(twin?.attributes?.height);
+                                                const w = getVal(twin?.attributes?.weight);
+                                                
+                                                if (h && w) {
+                                                    return (w / ((h/100) ** 2)).toFixed(1);
+                                                }
+                                                return '--';
+                                            })()}
                                         </p>
                                     </div>
                                 </div>

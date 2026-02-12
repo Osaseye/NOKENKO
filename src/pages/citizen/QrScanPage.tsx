@@ -4,6 +4,8 @@ import QRCode from "react-qr-code";
 import { useAuth } from '@/context/AuthContext';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/services/firebase';
+import { getUserProfile } from '@/services/db/userService';
+import type { UserProfile } from '@/types/schema';
 import toast from 'react-hot-toast';
 
 export const QrScanPage = () => {
@@ -13,6 +15,18 @@ export const QrScanPage = () => {
   const [timeLeft, setTimeLeft] = useState(300); // 5 minutes in seconds
   const [allowFullRecords, setAllowFullRecords] = useState(false);
   const [sessionId] = useState(() => `scan_${Math.random().toString(36).substr(2, 9)}`);
+  const [manualCode] = useState(() => Math.floor(10000 + Math.random() * 90000).toString());
+  
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+
+  // Fetch full profile for display code
+  useEffect(() => {
+      if (currentUser?.uid) {
+          getUserProfile(currentUser.uid).then(profile => {
+              if (profile) setUserProfile(profile);
+          });
+      }
+  }, [currentUser]);
 
   // Timer Countdown
   useEffect(() => {
@@ -36,6 +50,7 @@ export const QrScanPage = () => {
     const sessionRef = doc(db, 'qr_sessions', sessionId);
     setDoc(sessionRef, {
         patientId: currentUser.uid,
+        manualCode: manualCode, // Save the 5-digit code
         status: 'waiting',
         allowFullRecords: allowFullRecords,
         createdAt: serverTimestamp(),
@@ -53,7 +68,7 @@ export const QrScanPage = () => {
     });
 
     return () => unsubscribe();
-  }, [currentUser, sessionId, allowFullRecords]); // Re-create if permission toggle changes essentially
+  }, [currentUser, sessionId, allowFullRecords, manualCode]); // Re-create if permission toggle changes essentially
 
   // Update permission toggle in realtime if session exists
   const togglePermission = () => {
@@ -164,8 +179,6 @@ export const QrScanPage = () => {
                             viewBox={`0 0 256 256`}
                         />
                     </div>
-                    {/* Helper for Simulation/Manual Entry */}
-                    <p className="absolute bottom-1 text-[9px] text-slate-300 font-mono select-all" title="Share this code for manual entry">{sessionId}</p>
                 </div>
              ) : (
 
@@ -174,6 +187,27 @@ export const QrScanPage = () => {
                      <span className="text-sm font-bold text-slate-900">Access Granted</span>
                  </div>
              )}
+          </div>
+          
+          {/* Manual Code Section */}
+          <div className="mt-6 flex flex-col items-center gap-2 w-full p-3 bg-slate-50 rounded-xl border border-slate-200">
+             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Manual Entry Code</span>
+             <div className="flex items-center gap-3">
+                 <span className="font-mono text-xl font-bold text-slate-900 tracking-wider">
+                     {manualCode}
+                 </span>
+                 <button 
+                    onClick={() => {
+                        const code = manualCode;
+                        navigator.clipboard.writeText(code);
+                        toast.success("Code copied!");
+                    }}
+                    className="p-1.5 rounded-md hover:bg-slate-200 text-slate-500 transition-colors"
+                    title="Copy Code"
+                 >
+                     <span className="material-symbols-outlined text-sm">content_copy</span>
+                 </button>
+             </div>
           </div>
           
           {/* Timer / Security Note */}

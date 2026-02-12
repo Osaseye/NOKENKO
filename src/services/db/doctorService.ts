@@ -15,6 +15,7 @@ import type { UserProfile } from '@/types/schema';
 
 const USERS_COLLECTION = 'users';
 const ACCESS_REQUESTS_COLLECTION = 'access_requests';
+const QR_SESSIONS_COLLECTION = 'qr_sessions';
 
 export interface AccessRequest {
     id?: string;
@@ -31,7 +32,28 @@ export const searchPatient = async (searchTerm: string): Promise<UserProfile | n
     // Try searching by different fields
     // Note: This requires composite indexes if we compound queries, but separate is fine for now
     
-    // 1. Try Email/ID first (common)
+    // 1. Try Manual Entry Code (5 digits) - High Priority check
+    if (/^\d{5}$/.test(searchTerm)) {
+        const qrRef = collection(db, QR_SESSIONS_COLLECTION);
+        const qCode = query(qrRef, where('manualCode', '==', searchTerm), where('status', '==', 'waiting'));
+        const snapCode = await getDocs(qCode);
+        
+        if (!snapCode.empty) {
+            const sessionData = snapCode.docs[0].data();
+            // Check expiry (Client-side check, security rules should ideally enforce this too)
+            // Assuming expiresAt is a valid Timestamp
+            // If we just want to find the user regardless for now:
+            const patientId = sessionData.patientId;
+            if (patientId) {
+                const userDoc = await getDoc(doc(db, USERS_COLLECTION, patientId));
+                if (userDoc.exists()) {
+                    return userDoc.data() as UserProfile;
+                }
+            }
+        }
+    }
+
+    // 2. Try Email/ID first (common)
     // We can't do OR queries easily in lightweight setup without indexes, so we do parallel
     
     const userRef = collection(db, USERS_COLLECTION);
@@ -52,6 +74,11 @@ export const searchPatient = async (searchTerm: string): Promise<UserProfile | n
     const qPhone = query(userRef, where('phoneNumber', '==', searchTerm), where('role', '==', 'citizen'));
     const snapPhone = await getDocs(qPhone);
     if (!snapPhone.empty) return snapPhone.docs[0].data() as UserProfile;
+
+    // Try NokenkoID (Custom Public ID)
+    const qHealthId = query(userRef, where('nokenkoId', '==', searchTerm), where('role', '==', 'citizen'));
+    const snapHealthId = await getDocs(qHealthId);
+    if (!snapHealthId.empty) return snapHealthId.docs[0].data() as UserProfile;
     
     // Finally, try direct UID match (for QR codes)
     const docRef = doc(db, USERS_COLLECTION, searchTerm);
@@ -88,6 +115,22 @@ export const requestPatientAccess = async (doctorId: string, doctorName: string,
     };
 
     const docRef = await addDoc(collection(db, ACCESS_REQUESTS_COLLECTION), newRequest);
+
+    // Create a notification for the patient
+    try {
+        await addDoc(collection(db, 'notifications'), {
+            userId: patientId,
+            type: 'access_request',
+            title: 'New Access Request',
+            message: `Dr. ${doctorName} has requested access to your health records.`,
+            read: false,
+            actionLink: '/settings',
+            createdAt: serverTimestamp()
+        });
+    } catch (e) {
+        console.error("Failed to send notification", e);
+    }
+
     return { success: true, message: 'Request sent', id: docRef.id };
 };
 
@@ -136,4 +179,60 @@ export const respondToAccessRequest = async (requestId: string, approved: boolea
         status: approved ? 'approved' : 'rejected',
         updatedAt: serverTimestamp()
     });
+};
+
+export const getMyPatients = async (doctorId: string): Promise<UserProfile[]> => {
+    try {
+        const q = query(
+            collection(db, ACCESS_REQUESTS_COLLECTION),
+            where('doctorId', '==', doctorId),
+            where('status', '==', 'approved')
+        );
+        const snap = await getDocs(q);
+        
+        if (snap.empty) return [];
+
+        const patientIds = [...new Set(snap.docs.map(doc => doc.data().patientId))];
+        
+        // Fetch patient profiles
+        // We use Promise.all for parallel fetching. 
+        // In production with large lists, this should be paginated or denormalized.
+        const userRef = collection(db, USERS_COLLECTION);
+        const patientPromises = patientIds.map(pid => getDoc(doc(userRef, pid)));
+        
+        const patientSnaps = await Promise.all(patientPromises);
+        
+        return patientSnaps
+            .filter(docSnap => docSnap.exists())
+            .map(docSnap => docSnap.data() as UserProfile);
+    } catch (error) {
+        console.error("Error fetching my patients:", error);
+        return [];
+    }
+};
+
+export const getDoctorStats = async (doctorId: string) => {
+    // Basic stats implementation
+    try {
+        // 1. Total Patients
+        const q = query(
+            collection(db, ACCESS_REQUESTS_COLLECTION),
+            where('doctorId', '==', doctorId),
+            where('status', '==', 'approved')
+        );
+        const snap = await getDocs(q);
+        const totalPatients = new Set(snap.docs.map(doc => doc.data().patientId)).size;
+
+        // 2. Today's Appointments (Mock for now, as we don't have an appointments collection yet)
+        const todayAppointments = 0; 
+
+        return {
+            totalPatients,
+            todayAppointments,
+            criticalAlerts: 0 // Mock
+        };
+    } catch (error) {
+        console.error("Error fetching doctor stats:", error);
+        return { totalPatients: 0, todayAppointments: 0, criticalAlerts: 0 };
+    }
 };

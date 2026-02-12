@@ -1,32 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Scanner } from '@yudiel/react-qr-scanner';
-import { searchPatient, requestPatientAccess, subscribeToRequestStatus, checkActiveAccess } from '@/services/db/doctorService';
+import { searchPatient, requestPatientAccess, subscribeToRequestStatus, checkActiveAccess, getMyPatients } from '@/services/db/doctorService';
 import { useAuth } from '@/context/AuthContext';
 import type { UserProfile } from '@/types/schema';
 import toast from 'react-hot-toast';
 
-// Mock recent records for initial view (can be replaced with real recent access history later)
-
-const MOCK_RECENT_RECORDS: any[] = [];
-
 export const PatientListPage = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { currentUser } = useAuth();
     const [searchTerm, setSearchTerm] = useState('');
     const [activeTab, setActiveTab] = useState<'id' | 'phone'>('id');
     const [isScannerOpen, setIsScannerOpen] = useState(false);
-    const [showAllHistory, setShowAllHistory] = useState(false);
     
     // State for search results and request flow
     const [searchResults, setSearchResults] = useState<UserProfile | null>(null);
     const [searchError, setSearchError] = useState<string | null>(null);
     const [requestStatus, setRequestStatus] = useState<'none' | 'pending' | 'approved' | 'rejected'>('none');
     const [currentRequestId, setCurrentRequestId] = useState<string | null>(null);
+    const [isRequesting, setIsRequesting] = useState(false);
     const [searching, setSearching] = useState(false);
-
-    const extraRecords: any[] = [];
-    const displayedRecords = showAllHistory ? [...MOCK_RECENT_RECORDS, ...extraRecords] : MOCK_RECENT_RECORDS;
+    
+    const [myPatients, setMyPatients] = useState<UserProfile[]>([]);
+    const [loadingPatients, setLoadingPatients] = useState(true);
 
     // cleanup subscription
     useEffect(() => {
@@ -45,6 +41,23 @@ export const PatientListPage = () => {
         }
         return () => unsubscribe && unsubscribe();
     }, [currentRequestId, navigate, searchResults]);
+
+    useEffect(() => {
+        const fetchPatients = async () => {
+            if (currentUser?.uid) {
+                setLoadingPatients(true);
+                try {
+                    const patients = await getMyPatients(currentUser.uid);
+                    setMyPatients(patients);
+                } catch (error) {
+                    console.error("Error loading patients", error);
+                } finally {
+                    setLoadingPatients(false);
+                }
+            }
+        };
+        fetchPatients();
+    }, [currentUser]);
 
     const handleScan = (detectedCodes: any[]) => {
         if (detectedCodes && detectedCodes.length > 0) {
@@ -73,8 +86,8 @@ export const PatientListPage = () => {
             const patient = await searchPatient(term);
             if (patient) {
                 setSearchResults(patient);
-                if (user?.uid) {
-                    const hasAccess = await checkActiveAccess(user.uid, patient.uid);
+                if (currentUser?.uid) {
+                    const hasAccess = await checkActiveAccess(currentUser.uid, patient.uid);
                     if (hasAccess) {
                         setRequestStatus('approved'); 
                     }
@@ -96,19 +109,33 @@ export const PatientListPage = () => {
     };
 
     const handleRequestAccess = async () => {
-        if (!searchResults || !user) return;
+        console.log("Button clicked!");
+        if (!searchResults) { console.error("No search results"); return; }
+        if (!currentUser) { console.error("No user"); return; }
         
+        console.log("Starting request...");
+        setIsRequesting(true);
         try {
-            const result = await requestPatientAccess(user.uid, user.displayName || 'Dr. Unknown', searchResults.uid);
+            console.log(`Requesting access from ${currentUser.uid} to ${searchResults.uid}`);
+            const result = await requestPatientAccess(currentUser.uid, currentUser.displayName || 'Dr. Unknown', searchResults.uid);
+            console.log("Result:", result);
+            
             if (result.success && result.id) {
                 setCurrentRequestId(result.id);
                 setRequestStatus('pending');
+                toast.success("Request sent successfully");
             } else if (!result.success && result.message === 'Request already pending' && result.id) {
                  setCurrentRequestId(result.id);
                  setRequestStatus('pending');
+                 toast.success("Request already pending");
+            } else {
+                toast.error("Could not request access");
             }
         } catch (error) {
             console.error("Failed to request access", error);
+            toast.error("Failed to send request: " + (error as any).message);
+        } finally {
+            setIsRequesting(false);
         }
     };
 
@@ -295,10 +322,20 @@ export const PatientListPage = () => {
                                 ) : (
                                     <button 
                                         onClick={handleRequestAccess}
-                                        className="bg-primary text-white h-10 px-6 rounded-lg font-bold text-sm shadow-md shadow-blue-200 hover:bg-blue-700 transition-all flex items-center gap-2"
+                                        disabled={isRequesting}
+                                        className="bg-primary text-white h-10 px-6 rounded-lg font-bold text-sm shadow-md shadow-blue-200 hover:bg-blue-700 transition-all flex items-center gap-2 disabled:bg-slate-300 disabled:shadow-none disabled:cursor-not-allowed"
                                     >
-                                        <span className="material-symbols-outlined text-sm">key</span>
-                                        REQUEST ACCESS
+                                        {isRequesting ? (
+                                             <>
+                                                <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                                                SENDING...
+                                             </>
+                                        ) : (
+                                            <>
+                                                <span className="material-symbols-outlined text-sm">key</span>
+                                                REQUEST ACCESS
+                                            </>
+                                        )}
                                     </button>
                                 )}
                             </div>
@@ -306,21 +343,12 @@ export const PatientListPage = () => {
                     </div>
                 )}
 
-                {/* Recent Searches Section */}
+                {/* My Patients Section */}
                 <div className="w-full mt-10">
                     <div className="flex items-center justify-between mb-4 px-2">
                         <h3 className="text-lg font-bold text-slate-900">
-                            {showAllHistory ? 'All Access History' : 'Recent Records'}
+                            My Patients
                         </h3>
-                        <button 
-                            onClick={() => setShowAllHistory(!showAllHistory)}
-                            className="text-primary text-sm font-bold flex items-center gap-1 hover:underline focus:outline-none"
-                        >
-                            {showAllHistory ? 'Show Less' : 'View All History'} 
-                            <span className="material-symbols-outlined text-sm">
-                                {showAllHistory ? 'expand_less' : 'arrow_forward'}
-                            </span>
-                        </button>
                     </div>
                     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                         <div className="overflow-x-auto">
@@ -329,36 +357,48 @@ export const PatientListPage = () => {
                                     <tr>
                                         <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Patient Name</th>
                                     <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Patient ID</th>
-                                    <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Consent Status</th>
-                                    <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Last Accessed</th>
+                                    <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Status</th>
                                     <th className="px-6 py-3 text-right text-slate-500 text-xs font-bold uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {displayedRecords.map((record) => (
-                                    <tr key={record.id} className="hover:bg-primary/5 transition-colors cursor-pointer" onClick={() => navigate('/doctor/patients/1')}>
-                                        <td className="px-6 py-3 font-medium text-slate-900">{record.name}</td>
-                                        <td className="px-6 py-3 text-slate-500">{record.displayId}</td>
+                                {loadingPatients ? (
+                                    <tr>
+                                        <td colSpan={4} className="px-6 py-8 text-center text-slate-500">Loading patients...</td>
+                                    </tr>
+                                ) : myPatients.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
+                                            No patients found. Use the search to request access.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    myPatients.map((patient) => (
+                                    <tr key={patient.uid} className="hover:bg-primary/5 transition-colors cursor-pointer" onClick={() => navigate(`/doctor/patients/${patient.uid}`)}>
+                                        <td className="px-6 py-3 font-medium text-slate-900">
+                                            <div className="flex items-center gap-3">
+                                                {patient.photoURL ? (
+                                                    <img src={patient.photoURL} alt="" className="w-8 h-8 rounded-full object-cover" />
+                                                ) : (
+                                                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                                                        <span className="material-symbols-outlined text-sm">person</span>
+                                                    </div>
+                                                )}
+                                                {patient.displayName || 'Unknown Patient'}
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-3 text-slate-500 font-mono text-xs">{patient.uid.substring(0, 8)}...</td>
                                         <td className="px-6 py-3">
-                                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                                                record.consentStatus === 'Active' 
-                                                ? 'bg-green-100 text-green-700' 
-                                                :  record.consentStatus === 'Revoked'
-                                                    ? 'bg-red-100 text-red-700'
-                                                    : 'bg-amber-100 text-amber-700'
-                                            }`}>
-                                                <span className={`w-1.5 h-1.5 rounded-full ${
-                                                    record.consentStatus === 'Active' ? 'bg-green-600' : record.consentStatus === 'Revoked' ? 'bg-red-600' : 'bg-amber-600'
-                                                }`}></span> 
-                                                {record.consentStatus}
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-green-600"></span> 
+                                                Active
                                             </span>
                                         </td>
-                                        <td className="px-6 py-3 text-sm text-slate-500">{record.lastAccessed}</td>
                                         <td className="px-6 py-3 text-right">
                                             <button className="text-primary font-bold text-xs hover:underline">Open Record</button>
                                         </td>
                                     </tr>
-                                ))}
+                                )))}
                             </tbody>
                         </table>
                         </div>

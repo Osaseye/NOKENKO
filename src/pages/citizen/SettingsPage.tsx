@@ -5,6 +5,18 @@ import { useTwin } from '@/hooks/useTwin';
 import { getUserProfile } from '@/services/db/userService';
 import type { UserProfile } from '@/types/schema';
 import toast from 'react-hot-toast';
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/services/firebase';
+
+interface AccessRequest {
+    id: string;
+    doctorId: string;
+    doctorName: string;
+    patientId: string;
+    status: 'pending' | 'approved' | 'rejected';
+    createdAt: any;
+}
+
 
 export const SettingsPage = () => {
     const navigate = useNavigate();
@@ -12,12 +24,42 @@ export const SettingsPage = () => {
     const { twin } = useTwin();
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [accessRequests, setAccessRequests] = useState<AccessRequest[]>([]);
 
     useEffect(() => {
         if (currentUser?.uid) {
             getUserProfile(currentUser.uid).then(setProfile);
+
+            // Listen for access requests
+            const q = query(
+                collection(db, 'access_requests'),
+                where('patientId', '==', currentUser.uid)
+            );
+
+            const unsubscribe = onSnapshot(q, (snapshot) => {
+                const requests = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                })) as AccessRequest[];
+                setAccessRequests(requests);
+            });
+
+            return () => unsubscribe();
         }
     }, [currentUser]);
+
+    const handleAccessAction = async (requestId: string, action: 'approved' | 'rejected') => {
+        try {
+            await updateDoc(doc(db, 'access_requests', requestId), {
+                status: action,
+                updatedAt: serverTimestamp()
+            });
+            toast.success(`Access ${action}`);
+        } catch (error) {
+            console.error("Error updating access", error);
+            toast.error("Failed to update access");
+        }
+    };
 
     const handleDeleteAccount = async () => {
         if (!confirm("Are you sure you want to delete your account? This action cannot be undone.")) return;
@@ -193,13 +235,72 @@ export const SettingsPage = () => {
                         </h3>
                         <p className="text-sm text-slate-500 mt-1">Manage which healthcare providers have access to your Unified Health Record.</p>
                     </div>
-                    <div className="p-12 flex flex-col items-center justify-center text-center">
-                        <div className="size-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 text-slate-400">
-                             <span className="material-symbols-outlined text-3xl">admin_panel_settings</span>
+                    {accessRequests.length > 0 ? (
+                        <div className="divide-y divide-slate-100">
+                             {accessRequests.map(req => (
+                                 <div key={req.id} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                     <div className="flex items-center gap-4 w-full sm:w-auto">
+                                         <div className="size-12 rounded-full bg-blue-100 flex items-center justify-center text-primary font-bold">
+                                             {req.doctorName ? req.doctorName[0] : 'D'}
+                                         </div>
+                                         <div>
+                                             <h4 className="font-bold text-slate-900">{req.doctorName}</h4>
+                                             <p className="text-xs text-slate-500 font-medium">Status: 
+                                                <span className={`ml-1 capitalize ${
+                                                    req.status === 'approved' ? 'text-green-600' : 
+                                                    req.status === 'rejected' ? 'text-red-500' : 'text-amber-500'
+                                                }`}>{req.status}</span>
+                                             </p>
+                                         </div>
+                                     </div>
+                                     
+                                     {req.status === 'pending' ? (
+                                         <div className="flex items-center gap-2 w-full sm:w-auto">
+                                             <button 
+                                                onClick={() => handleAccessAction(req.id, 'rejected')}
+                                                className="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition-colors"
+                                             >
+                                                 Deny
+                                             </button>
+                                             <button 
+                                                onClick={() => handleAccessAction(req.id, 'approved')}
+                                                className="flex-1 sm:flex-none px-4 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-blue-700 transition-colors shadow-sm shadow-blue-200"
+                                             >
+                                                 Approve
+                                             </button>
+                                         </div>
+                                     ) : (
+                                         <div className="flex items-center gap-2">
+                                             {req.status === 'approved' && (
+                                                 <button 
+                                                    onClick={() => handleAccessAction(req.id, 'rejected')}
+                                                    className="text-red-600 text-xs font-bold hover:underline"
+                                                 >
+                                                     Revoke Access
+                                                 </button>
+                                             )}
+                                              {req.status === 'rejected' && (
+                                                 <button 
+                                                    onClick={() => handleAccessAction(req.id, 'approved')}
+                                                    className="text-primary text-xs font-bold hover:underline"
+                                                 >
+                                                     Re-Approve
+                                                 </button>
+                                             )}
+                                         </div>
+                                     )}
+                                 </div>
+                             ))}
                         </div>
-                        <h4 className="text-lg font-bold text-slate-900 mb-2">No Active Permissions</h4>
-                        <p className="text-slate-500 max-w-sm mb-6">You haven't granted access to any healthcare providers yet. When you scan a QR code at a clinic, it will appear here.</p>
-                    </div>
+                    ) : (
+                        <div className="p-12 flex flex-col items-center justify-center text-center">
+                            <div className="size-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 text-slate-400">
+                                <span className="material-symbols-outlined text-3xl">admin_panel_settings</span>
+                            </div>
+                            <h4 className="text-lg font-bold text-slate-900 mb-2">No Active Permissions</h4>
+                            <p className="text-slate-500 max-w-sm mb-6">You haven't granted access to any healthcare providers yet. When you scan a QR code at a clinic, it will appear here.</p>
+                        </div>
+                    )}
                 </section>
 
                 {/* Help & Support Card (Added for Visibility) */}

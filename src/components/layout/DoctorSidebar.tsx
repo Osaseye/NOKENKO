@@ -1,10 +1,24 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 export const DoctorSidebar = () => {
+    const { currentUser, logout } = useAuth();
     const [isCollapsed, setIsCollapsed] = useState(false);
 
     const toggleSidebar = () => setIsCollapsed(!isCollapsed);
+    
+    // Get initials from display name
+    const getInitials = (name: string) => {
+        return name
+            ? name
+                .split(' ')
+                .map((n) => n[0])
+                .join('')
+                .toUpperCase()
+                .slice(0, 2)
+            : 'DR';
+    };
 
     const navItems = [
         { icon: 'grid_view', label: 'Dashboard', path: '/doctor/dashboard' },
@@ -80,16 +94,16 @@ export const DoctorSidebar = () => {
 
                 <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
                     <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-sm shrink-0 shadow-sm border-2 border-white ring-1 ring-slate-100 uppercase">
-                        DO
+                        {getInitials(currentUser?.displayName || '')}
                     </div>
                     {!isCollapsed && (
                         <div className="min-w-0 overflow-hidden flex-1">
-                            <p className="text-sm font-bold text-slate-900 truncate font-display">Dr. Okafor</p>
-                            <p className="text-xs text-slate-500 truncate font-mono">MDCN-882910</p>
+                            <p className="text-sm font-bold text-slate-900 truncate font-display">{currentUser?.displayName || 'Doctor'}</p>
+                            <p className="text-xs text-slate-500 truncate font-mono">{currentUser?.nokenkoId || 'ID Pending'}</p>
                         </div>
                     )}
                      {!isCollapsed && (
-                        <button className="text-slate-400 hover:text-slate-600 transition-colors">
+                        <button onClick={logout} className="text-slate-400 hover:text-slate-600 transition-colors">
                             <span className="material-symbols-outlined text-[20px]">logout</span>
                         </button>
                     )}

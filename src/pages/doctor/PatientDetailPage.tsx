@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { useTwin } from '@/hooks/useTwin';
 import { useAuth } from '@/context/AuthContext';
 import { getUserProfile } from '@/services/db/userService';
-import { type UserProfile } from '@/types/schema';
+import { getUserRecords, createClinicalRecord } from '@/services/db/recordService';
+import { type UserProfile, type HealthRecord } from '@/types/schema';
 import { motion, AnimatePresence } from 'framer-motion';
+import { format } from 'date-fns';
 
 export const PatientDetailPage = () => {
     const { id } = useParams();
@@ -13,12 +15,20 @@ export const PatientDetailPage = () => {
     const { currentUser } = useAuth();
     
     // Fetch Twin Data
-    const { twinData, loading: twinLoading } = useTwin(id);
+    const { twin, loading: twinLoading } = useTwin(id);
     const [patientProfile, setPatientProfile] = useState<UserProfile | null>(null);
+    const [records, setRecords] = useState<HealthRecord[]>([]);
+    const [loadingRecords, setLoadingRecords] = useState(true);
+
+    const [selectedRecord, setSelectedRecord] = useState<HealthRecord | null>(null);
 
     useEffect(() => {
         if (id) {
             getUserProfile(id).then(setPatientProfile).catch(console.error);
+            getUserRecords(id).then((data) => {
+                setRecords(data);
+                setLoadingRecords(false);
+            }).catch(console.error);
         }
     }, [id]);
 
@@ -28,8 +38,18 @@ export const PatientDetailPage = () => {
     const [showExportModal, setShowExportModal] = useState(false);
     const [showTwinModal, setShowTwinModal] = useState(false);
 
-    // Mock Data Helpers
+    // Derived Data
     const isClinical = activeTab === 'clinical';
+    
+    const displayedRecords = useMemo(() => {
+        if (!records) return [];
+        return records.filter(r => {
+            if (activeTab === 'clinical') return r.providerId && r.providerId !== 'self-upload';
+            return r.providerId === 'self-upload'; // Personal upload
+        });
+    }, [records, activeTab]);
+
+    const prescriptions = useMemo(() => records.filter(r => r.type === 'prescription'), [records]);
 
     return (
         <div className="flex-1 bg-[#f6f7f8] min-h-full font-display text-[#0e171b]">
@@ -74,8 +94,8 @@ export const PatientDetailPage = () => {
                                     </div>
                                     <p className="text-[#4e7f97] text-sm font-medium mt-1">
                                         ID: {id?.slice(0,8)} | 
-                                        Age: {twinData?.attributes?.age || '--'} | 
-                                        Gender: {twinData?.attributes?.gender || '--'}
+                                        Age: {twin?.attributes?.age || '--'} | 
+                                        Gender: {twin?.attributes?.gender || '--'}
                                     </p>
                                     <div className="flex items-center gap-1.5 mt-2 text-primary">
                                         <span className="material-symbols-outlined text-[18px]">verified_user</span>
@@ -86,19 +106,19 @@ export const PatientDetailPage = () => {
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full md:w-auto">
                                 <div className="flex flex-col gap-1 p-3 bg-[#f6f7f8] rounded-lg min-w-[100px]">
                                     <span className="text-[10px] uppercase font-bold text-[#4e7f97] tracking-wider">Blood Type</span>
-                                    <span className="text-base font-bold text-[#0e171b]">{twinData?.attributes?.bloodType || '--'}</span>
+                                    <span className="text-base font-bold text-[#0e171b]">{twin?.attributes?.bloodType || '--'}</span>
                                 </div>
                                 <div className="flex flex-col gap-1 p-3 bg-red-50 rounded-lg min-w-[100px] border border-red-100">
                                     <span className="text-[10px] uppercase font-bold text-red-600 tracking-wider">Overall Score</span>
-                                    <span className="text-base font-bold text-red-700">{twinData?.overallScore || '--'}</span>
+                                    <span className="text-base font-bold text-red-700">{twin?.overallScore || '--'}</span>
                                 </div>
                                 <div className="flex flex-col gap-1 p-3 bg-[#f6f7f8] rounded-lg min-w-[100px]">
                                     <span className="text-[10px] uppercase font-bold text-[#4e7f97] tracking-wider">Height</span>
-                                    <span className="text-base font-bold text-[#0e171b]">{twinData?.attributes?.height || '--'} cm</span>
+                                    <span className="text-base font-bold text-[#0e171b]">{twin?.attributes?.height || '--'} cm</span>
                                 </div>
                                 <div className="flex flex-col gap-1 p-3 bg-[#f6f7f8] rounded-lg min-w-[100px]">
                                     <span className="text-[10px] uppercase font-bold text-[#4e7f97] tracking-wider">Weight</span>
-                                    <span className="text-base font-bold text-[#0e171b]">{twinData?.attributes?.weight || '--'} kg</span>
+                                    <span className="text-base font-bold text-[#0e171b]">{twin?.attributes?.weight || '--'} kg</span>
                                 </div>
                             </div>
                         </div>
@@ -119,7 +139,7 @@ export const PatientDetailPage = () => {
                                 <div className="scale-75 origin-center">
                                     <DigitalTwin 
                                         type="anterior" 
-                                        gender={twinData?.attributes?.gender === 'female' ? 'female' : 'male'}
+                                        gender={twin?.attributes?.gender === 'female' ? 'female' : 'male'}
                                         height={320}
                                         highlightedMuscles={[]}
                                     />
@@ -259,29 +279,76 @@ export const PatientDetailPage = () => {
                         {/* Content Feed Container */}
                         <div className="flex-1 overflow-y-auto p-6 relative">
                             <AnimatePresence mode="wait">
-                                {sidebarView === 'overview' && isClinical && (
+                                {sidebarView === 'overview' && (
                                     <motion.div 
-                                        key="overview-clinical"
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        className="flex flex-col gap-6 items-center justify-center py-12"
+                                        key="overview-feed"
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        exit={{ opacity: 0 }}
+                                        className="space-y-6"
                                     >
-                                        <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">folder_off</span>
-                                        <p className="text-slate-400 text-sm font-medium">No clinical records available.</p>
-                                    </motion.div>
-                                )}
+                                        {/* Loading State */}
+                                        {loadingRecords && (
+                                            <div className="flex flex-col items-center justify-center py-12">
+                                                <div className="w-8 h-8 md:w-10 md:h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-4"></div>
+                                                <p className="text-slate-400 text-sm">Loading records...</p>
+                                            </div>
+                                        )}
 
-                                {sidebarView === 'overview' && !isClinical && (
-                                    <motion.div 
-                                        key="overview-personal"
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        className="flex flex-col gap-6 items-center justify-center py-12"
-                                    >
-                                        <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">sentiment_content</span>
-                                        <p className="text-slate-400 text-sm font-medium">No personal logs available.</p>
+                                        {/* Empty State */}
+                                        {!loadingRecords && displayedRecords.length === 0 && (
+                                            <div className="flex flex-col gap-6 items-center justify-center py-12">
+                                                <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">
+                                                    {isClinical ? 'folder_off' : 'sentiment_content'}
+                                                </span>
+                                                <p className="text-slate-400 text-sm font-medium">
+                                                    {isClinical ? 'No clinical records available.' : 'No personal logs available.'}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {/* Records List */}
+                                        {!loadingRecords && displayedRecords.map((record) => {
+                                            const isVitals = record.type === 'vitals' || record.title?.toLowerCase().includes('vital');
+                                            const isLab = record.type.includes('lab');
+                                            
+                                            // Safe Date Formatting
+                                            let dateStr = 'Unknown Date';
+                                            try {
+                                                const d = record.date?.toDate ? record.date.toDate() : new Date(record.date);
+                                                dateStr = format(d, 'MMM d, HH:mm');
+                                            } catch (e) { console.error('Date error', e); }
+
+                                            return (
+                                                <div key={record.id} onClick={() => setSelectedRecord(record)} className="cursor-pointer group">
+                                                    <RecordItem 
+                                                        date={dateStr}
+                                                        category={record.type || 'General'}
+                                                        source={record.providerId === 'self-upload' ? 'Patient Portal' : 'Clinical Entry'}
+                                                        title={record.title}
+                                                        description={record.description}
+                                                        isPersonal={record.providerId === 'self-upload'}
+                                                        iconColor={isLab ? 'purple' : isVitals ? 'amber' : 'blue'}
+                                                        customContent={record.details?.vitals && (
+                                                            <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                                {record.details.vitals.sysBP && (
+                                                                    <div className="bg-slate-50 p-2 rounded border border-slate-100 group-hover:border-slate-200 transition-colors">
+                                                                        <span className="text-[10px] text-slate-400 block uppercase font-bold">BP</span>
+                                                                        <span className="text-sm font-bold text-slate-700">{record.details.vitals.sysBP}/{record.details.vitals.diaBP}</span>
+                                                                    </div>
+                                                                )}
+                                                                {record.details.vitals.heartRate && (
+                                                                    <div className="bg-slate-50 p-2 rounded border border-slate-100 group-hover:border-slate-200 transition-colors">
+                                                                         <span className="text-[10px] text-slate-400 block uppercase font-bold">HR</span>
+                                                                         <span className="text-sm font-bold text-slate-700">{record.details.vitals.heartRate} <span className="text-[10px] font-normal text-slate-400">bpm</span></span>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    />
+                                                </div>
+                                            );
+                                        })}
                                     </motion.div>
                                 )}
 
@@ -305,10 +372,46 @@ export const PatientDetailPage = () => {
                                         <div className="flex flex-col lg:flex-row gap-6 h-full overflow-hidden">
                                             {/* Timeline List */}
                                             <div className="flex-1 overflow-y-auto pr-2 space-y-4">
-                                                <div className="flex flex-col items-center justify-center h-48 text-center opacity-60">
-                                                    <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">timeline</span>
-                                                    <p className="text-sm font-medium text-slate-400">No timeline events recorded.</p>
-                                                </div>
+                                                {(!twin?.history || twin.history.length === 0) ? (
+                                                    <div className="flex flex-col items-center justify-center h-48 text-center opacity-60">
+                                                        <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">timeline</span>
+                                                        <p className="text-sm font-medium text-slate-400">No timeline events recorded.</p>
+                                                    </div>
+                                                ) : (
+                                                    twin.history.slice().reverse().map((snap: any, idx: number) => {
+                                                        const dStr = snap.date?.toDate ? format(snap.date.toDate(), 'MMM d, HH:mm') : format(new Date(snap.date), 'MMM d, HH:mm');
+                                                        return (
+                                                            <div 
+                                                                key={idx} 
+                                                                onClick={() => setSelectedTimelineId(idx)}
+                                                                className={`p-4 rounded-xl border cursor-pointer transition-all ${selectedTimelineId === idx ? 'bg-primary/5 border-primary shadow-sm' : 'bg-white border-slate-200 hover:border-primary/50'}`}
+                                                            >
+                                                                <div className="flex justify-between items-start mb-2">
+                                                                    <span className="text-xs font-bold text-slate-500">{dStr}</span>
+                                                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${snap.status === 'Healthy' || snap.status === 'Normal' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                                                                        {snap.status || 'Status Update'}
+                                                                    </span>
+                                                                </div>
+                                                                <p className="text-sm font-bold text-slate-900 mb-1">{snap.changeReason || snap.event || 'Routine Sync'}</p>
+                                                                
+                                                                <div className="flex items-center gap-4 text-xs mt-3">
+                                                                    <div className="flex flex-col">
+                                                                        <span className="text-slate-400 uppercase font-bold text-[10px]">Health Score</span>
+                                                                        <span className="text-lg font-bold text-slate-900">{snap.score}%</span>
+                                                                    </div>
+                                                                    {snap.metrics && (
+                                                                         <div className="flex flex-col">
+                                                                            <span className="text-slate-400 uppercase font-bold text-[10px]">Vitals Scope</span>
+                                                                            <span className="font-medium text-slate-600">
+                                                                                {snap.metrics.heartRate ? `HR: ${snap.metrics.heartRate}` : 'System Check'}
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })
+                                                )}
                                             </div>
 
                                             {/* Preview Panel - Only visible on larger screens within this tab */}
@@ -316,7 +419,7 @@ export const PatientDetailPage = () => {
                                                 <div className="absolute top-4 left-4 z-10">
                                                     <h5 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Snapshot Preview</h5>
                                                     <p className="font-bold text-lg">
-                                                        Standard View
+                                                        {selectedTimelineId !== null ? 'Historical View' : 'Current View'}
                                                     </p>
                                                 </div>
                                                 
@@ -325,15 +428,15 @@ export const PatientDetailPage = () => {
                                                         type="anterior" 
                                                         gender="male" 
                                                         height={400}
-                                                        highlightedMuscles={[]} // Empty state
+                                                        highlightedMuscles={[]} // Could function to highlight based on selected snapshot
                                                     />
                                                 </div>
 
                                                 <div className="absolute bottom-0 left-0 right-0 bg-white/10 backdrop-blur-md p-4 border-t border-white/10">
                                                     <div className="flex justify-between items-center text-xs">
-                                                        <span className="text-slate-300">Recorded by: <span className="text-white font-bold">--</span></span>
+                                                        <span className="text-slate-300">Analysis Mode: <span className="text-white font-bold">Standard</span></span>
                                                         <button className="flex items-center gap-1 text-primary hover:text-white transition-colors font-bold">
-                                                            Full Diagnostics <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                                                            Select Snapshot <span className="material-symbols-outlined text-sm">touch_app</span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -348,10 +451,54 @@ export const PatientDetailPage = () => {
                                         initial={{ opacity: 0 }}
                                         animate={{ opacity: 1 }}
                                         exit={{ opacity: 0 }}
-                                        className="h-full flex flex-col items-center justify-center py-12"
+                                        className="h-full flex flex-col p-6 overflow-y-auto"
                                     >
-                                        <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">history_edu</span>
-                                        <p className="text-slate-400 text-sm font-medium">No medical history available.</p>
+                                        <div className="flex items-center gap-2 mb-6">
+                                            <span className="material-symbols-outlined text-primary">history_edu</span>
+                                            <h3 className="text-lg font-bold text-slate-900">Full Medical History</h3>
+                                        </div>
+                                        
+                                        <div className="space-y-4">
+                                            {records.length === 0 ? (
+                                                <div className="flex flex-col items-center justify-center py-12">
+                                                   <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">history</span>
+                                                   <p className="text-slate-400 text-sm font-medium">No history available.</p>
+                                                </div>
+                                            ) : (
+                                                records.map((record) => {
+                                                    let dStr = 'Unknown';
+                                                    try {
+                                                        const d = record.date?.toDate ? record.date.toDate() : new Date(record.date);
+                                                        dStr = format(d, 'MMM d, yyyy HH:mm');
+                                                    } catch(e) {}
+                                                    
+                                                    return (
+                                                        <div 
+                                                            key={record.id} 
+                                                            onClick={() => setSelectedRecord(record)}
+                                                            className="p-4 bg-white border border-slate-200 rounded-xl hover:border-primary/50 cursor-pointer transition-colors"
+                                                        >
+                                                            <div className="flex justify-between items-start mb-2">
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className="text-sm font-bold text-slate-800">{record.title || 'Untitled Record'}</span>
+                                                                    {record.fileUrl && <span className="material-symbols-outlined text-sm text-slate-400">attachment</span>}
+                                                                </div>
+                                                                <span className="text-xs text-slate-500">{dStr}</span>
+                                                            </div>
+                                                            <p className="text-xs text-slate-500 line-clamp-2">{record.description || 'No additional details.'}</p>
+                                                            <div className="mt-2 flex gap-2">
+                                                                <span className="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] uppercase font-bold rounded">
+                                                                    {record.type}
+                                                                </span>
+                                                                <span className={`px-2 py-0.5 text-[10px] uppercase font-bold rounded ${record.providerId === 'self-upload' ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600'}`}>
+                                                                    {record.providerId === 'self-upload' ? 'Patient Upload' : 'Clinical Entry'}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
                                     </motion.div>
                                 )}
 
@@ -374,10 +521,47 @@ export const PatientDetailPage = () => {
                                         initial={{ opacity: 0 }}
                                         animate={{ opacity: 1 }}
                                         exit={{ opacity: 0 }}
-                                        className="h-full flex flex-col items-center justify-center gap-4 py-12"
+                                        className="h-full flex flex-col gap-4 p-6 overflow-y-auto"
                                     >
-                                        <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">prescriptions</span>
-                                        <p className="text-slate-400 text-sm font-medium">No active prescriptions.</p>
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <span className="material-symbols-outlined text-primary">prescriptions</span>
+                                            <h3 className="text-lg font-bold text-slate-900">Active Prescriptions</h3>
+                                        </div>
+
+                                        {prescriptions.length === 0 ? (
+                                            <div className="flex flex-col items-center justify-center py-12">
+                                                <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">medication</span>
+                                                <p className="text-slate-400 text-sm font-medium">No active prescriptions found.</p>
+                                            </div>
+                                        ) : (
+                                            prescriptions.map((rx) => (
+                                                <div key={rx.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-3">
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <h4 className="font-bold text-slate-900">{rx.title || 'Medication'}</h4>
+                                                            <p className="text-sm text-slate-500">{rx.description}</p>
+                                                        </div>
+                                                        <span className="px-2 py-1 bg-green-50 text-green-700 text-xs font-bold rounded uppercase">Active</span>
+                                                    </div>
+                                                    
+                                                    {rx.details?.medications && rx.details.medications.length > 0 && (
+                                                        <div className="border-t border-slate-50 pt-3 mt-1 space-y-2">
+                                                            {rx.details.medications.map((med: any, i: number) => (
+                                                                <div key={i} className="flex justify-between text-sm">
+                                                                    <span className="font-medium text-slate-700">{med.name} {med.dosage}</span>
+                                                                    <span className="text-slate-400">{med.frequency}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                    
+                                                    <div className="flex justify-between items-center text-xs text-slate-400 mt-2">
+                                                        <span>Prescribed: {rx.date?.toDate ? format(rx.date.toDate(), 'MMM d, yyyy') : 'Unknown'}</span>
+                                                        <span className="font-medium text-primary">Refills: Available</span>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        )}
                                     </motion.div>
                                 )}
                             </AnimatePresence>
@@ -459,7 +643,7 @@ export const PatientDetailPage = () => {
                             <div className="flex-1 relative flex items-center justify-center bg-gradient-to-b from-slate-800 to-[#0e171b]">
                                  <DigitalTwin 
                                     type="anterior" 
-                                    gender="male" 
+                                    gender={twin?.attributes?.gender === 'female' ? 'female' : 'male'}
                                     height={600}
                                     highlightedMuscles={[]}
                                 />
@@ -474,18 +658,110 @@ export const PatientDetailPage = () => {
                                 <h3 className="text-white text-lg font-bold">Details</h3>
                                 <div className="space-y-4">
                                     <div className="bg-slate-800 p-4 rounded-xl">
-                                        <p className="text-slate-400 text-xs uppercase font-bold mb-1">Highlight</p>
-                                        <p className="text-white font-bold">--</p>
-                                        <p className="text-slate-400 text-sm mt-2">No active highlights.</p>
+                                        <p className="text-slate-400 text-xs uppercase font-bold mb-1">Current Status</p>
+                                        <p className={`font-bold ${twin?.status === 'Critical' ? 'text-red-400' : 'text-white'}`}>{twin?.status || 'Normal'}</p>
+                                        <p className="text-slate-400 text-sm mt-2">
+                                            {twin?.status === 'Critical' ? 'Immediate attention required.' : 'Patient is stable.'}
+                                        </p>
                                     </div>
                                     <div className="bg-slate-800 p-4 rounded-xl">
                                         <p className="text-slate-400 text-xs uppercase font-bold mb-1">Vitals Integration</p>
-                                        <div className="flex justify-between items-center mt-2">
-                                            <span className="text-white text-sm">BPM</span>
-                                            <span className="text-green-400 font-bold">--</span>
-                                        </div>
+                                        {twin?.metrics?.heartRate ? (
+                                             <div className="flex justify-between items-center mt-2">
+                                                <span className="text-white text-sm">Heart Rate</span>
+                                                <span className="text-green-400 font-bold">{twin.metrics.heartRate.value || '--'} BPM</span>
+                                            </div>
+                                        ) : (
+                                            <p className="text-slate-500 text-sm mt-1">No recent vitals synced.</p>
+                                        )}
+                                         {twin?.metrics?.bloodPressure && (
+                                             <div className="flex justify-between items-center mt-2">
+                                                <span className="text-white text-sm">BP</span>
+                                                <span className="text-green-400 font-bold">
+                                                    {twin.metrics.bloodPressure.systolic}/{twin.metrics.bloodPressure.diastolic}
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Record Details Modal */}
+            <AnimatePresence>
+                {selectedRecord && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                        <motion.div 
+                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+                            onClick={() => setSelectedRecord(null)}
+                        />
+                        <motion.div 
+                            initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+                            className="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 flex flex-col gap-4"
+                        >
+                            <div className="flex justify-between items-start border-b border-slate-100 pb-4">
+                                <div>
+                                    <h3 className="text-xl font-bold text-slate-900">{selectedRecord.title}</h3>
+                                    <p className="text-sm text-slate-500 mt-1">
+                                        {(() => {
+                                            try {
+                                                const d = selectedRecord.date?.toDate ? selectedRecord.date.toDate() : new Date(selectedRecord.date);
+                                                return format(d, 'MMM d, yyyy - h:mm a');
+                                            } catch(e) { return 'Date Unknown'; }
+                                        })()}
+                                    </p>
+                                </div>
+                                <button onClick={() => setSelectedRecord(null)} className="p-1 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600">
+                                    <span className="material-symbols-outlined">close</span>
+                                </button>
+                            </div>
+
+                            <div className="space-y-6">
+                                <div>
+                                    <h4 className="text-sm font-bold text-slate-900 mb-2 uppercase tracking-wide">Description</h4>
+                                    <p className="text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                        {selectedRecord.description || 'No description provided.'}
+                                    </p>
+                                </div>
+
+                                {selectedRecord.details?.vitals && (
+                                    <div>
+                                        <h4 className="text-sm font-bold text-slate-900 mb-2 uppercase tracking-wide">Vitals Recorded</h4>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                            {Object.entries(selectedRecord.details.vitals).map(([key, value]) => (
+                                                <div key={key} className="p-3 bg-blue-50 rounded-lg border border-blue-100">
+                                                    <span className="text-xs font-bold text-blue-400 uppercase">{key}</span>
+                                                    <p className="text-lg font-bold text-blue-700">{value as any}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {selectedRecord.fileUrl && (
+                                    <div>
+                                        <h4 className="text-sm font-bold text-slate-900 mb-2 uppercase tracking-wide">Attachments</h4>
+                                        <a 
+                                            href={selectedRecord.fileUrl} 
+                                            target="_blank" 
+                                            rel="noopener noreferrer"
+                                            className="flex items-center gap-4 p-4 rounded-xl border border-slate-200 hover:border-primary hover:bg-primary/5 transition-all group"
+                                        >
+                                            <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 group-hover:text-primary">
+                                                <span className="material-symbols-outlined">description</span>
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-sm font-bold text-slate-900 group-hover:text-primary">View Attached Document</p>
+                                                <p className="text-xs text-slate-500">Click to open full preview</p>
+                                            </div>
+                                            <span className="material-symbols-outlined text-slate-300 group-hover:text-primary">open_in_new</span>
+                                        </a>
+                                    </div>
+                                )}
                             </div>
                         </motion.div>
                     </div>

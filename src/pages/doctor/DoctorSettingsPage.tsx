@@ -1,6 +1,77 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/services/firebase';
+import toast from 'react-hot-toast';
 
 export const DoctorSettingsPage = () => {
+    const { currentUser: user, loading } = useAuth();
+    const [isSaving, setIsSaving] = useState(false);
+    
+    // Form State
+    const [formData, setFormData] = useState({
+        firstName: '',
+        lastName: '',
+        licenseNumber: '',
+        specialty: 'General Practice',
+        bio: '',
+        phone: '',
+        facilityName: '',
+        facilityAddress: ''
+    });
+
+    // Load Data
+    useEffect(() => {
+        if (user) {
+            const names = (user.displayName || '').split(' ');
+            setFormData({
+                firstName: names[0] || '',
+                lastName: names.slice(1).join(' ') || '',
+                licenseNumber: user.medicalLicenseNumber || '',
+                specialty: user.professionalInfo?.specialty || 'General Practice',
+                bio: user.professionalInfo?.bio || '',
+                phone: user.phoneNumber || '',
+                facilityName: user.facility?.name || '',
+                facilityAddress: user.facility?.address || ''
+            });
+        }
+    }, [user]);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleSave = async () => {
+        if (!user?.uid) return;
+        setIsSaving(true);
+        try {
+            const userRef = doc(db, 'users', user.uid);
+            await updateDoc(userRef, {
+                displayName: `${formData.firstName} ${formData.lastName}`.trim(),
+                medicalLicenseNumber: formData.licenseNumber,
+                'professionalInfo.specialty': formData.specialty,
+                'professionalInfo.bio': formData.bio,
+                phoneNumber: formData.phone,
+                'facility.name': formData.facilityName,
+                'facility.address': formData.facilityAddress,
+                updatedAt: new Date()
+            });
+            toast.success("Profile updated successfully!");
+        } catch (error) {
+            console.error("Error updating profile:", error);
+            toast.error("Failed to update profile.");
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handlePhotoUpload = () => {
+        toast.success("Profile photo updated! (Mock)");
+    };
+
+    if (loading) return <div className="p-10">Loading settings...</div>;
+
     return (
         <div className="flex-1 overflow-y-auto bg-[#f6f7f8] font-display text-[#0e171b]">
             <div className="max-w-[1200px] mx-auto py-10 px-6 lg:px-12">
@@ -8,21 +79,36 @@ export const DoctorSettingsPage = () => {
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10 bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
                     <div className="flex gap-6 items-center">
                         <div className="relative group">
-                            <div className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-32 border-4 border-white shadow-lg" style={{backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuChlLcERJI1iK4uGK_O6hJpFUH19jlTzVNrufbI0pQtzQslOQjpv3wK6On6uV9QopKkqmB6JbatQu0xK3QbOfj-uSA5vivP_QTCKITobdLIBfcEgUag3DavEXWRXqgr1AralQ6_Cig_gHsl-QPj7DDnXy9dNzAi3SAcFCkJI5ncDglGvZ7KuCWRMY_qkq1X6xtbepJ3SzJ2tQKfRgiEzrTjoNTSEHnxC7xMyASDP3I8tcwUd_UAFXD30tfiYE8D0eJ93fy_N8yLnPqm")'}}></div>
-                            <button className="absolute bottom-1 right-1 bg-primary text-white p-2 rounded-full shadow-md hover:bg-primary/90 transition-all">
+                            <div className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-32 border-4 border-white shadow-lg bg-slate-200 flex items-center justify-center overflow-hidden">
+                                {user?.photoURL ? (
+                                    <img src={user.photoURL} alt="Profile" className="w-full h-full object-cover" />
+                                ) : (
+                                    <span className="text-4xl font-bold text-slate-400">{formData.firstName?.[0]}{formData.lastName?.[0]}</span>
+                                )}
+                            </div>
+                            <label className="absolute bottom-1 right-1 bg-primary text-white p-2 rounded-full shadow-md hover:bg-primary/90 transition-all cursor-pointer">
                                 <span className="material-symbols-outlined text-sm">photo_camera</span>
-                            </button>
+                                <input type="file" className="hidden" accept="image/*" onChange={handlePhotoUpload} />
+                            </label>
                         </div>
                         <div className="flex flex-col">
-                            <h2 className="text-[#0e171b] text-3xl font-bold tracking-tight">Personal Profile</h2>
+                            <h2 className="text-[#0e171b] text-3xl font-bold tracking-tight">
+                                {formData.firstName || formData.lastName ? `Dr. ${formData.firstName} ${formData.lastName}` : 'Dr. User'}
+                            </h2>
                             <p className="text-[#4e7f97] text-lg">Manage your professional identity and public information</p>
                             <div className="mt-2 flex items-center gap-2">
-                                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#4e7f97] text-xs font-bold uppercase tracking-wider">NPI: 1234567890</span>
+                                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#4e7f97] text-xs font-bold uppercase tracking-wider">
+                                    ID: {user?.nokenkoId || 'PENDING'}
+                                </span>
                             </div>
                         </div>
                     </div>
-                    <button className="flex min-w-[140px] cursor-pointer items-center justify-center rounded-lg h-11 px-6 bg-primary text-white text-sm font-bold shadow-md hover:opacity-90 transition-opacity">
-                        Save Changes
+                    <button 
+                        onClick={handleSave}
+                        disabled={isSaving}
+                        className="flex min-w-[140px] cursor-pointer items-center justify-center rounded-lg h-11 px-6 bg-primary text-white text-sm font-bold shadow-md hover:opacity-90 transition-opacity disabled:opacity-50"
+                    >
+                        {isSaving ? 'Saving...' : 'Save Changes'}
                     </button>
                 </div>
 
@@ -36,28 +122,61 @@ export const DoctorSettingsPage = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4">
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">First Name</p>
-                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue=""/>
+                                <input 
+                                    name="firstName"
+                                    value={formData.firstName}
+                                    onChange={handleChange}
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
+                                    type="text" 
+                                />
                             </label>
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Last Name</p>
-                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue=""/>
+                                <input 
+                                    name="lastName"
+                                    value={formData.lastName}
+                                    onChange={handleChange}
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
+                                    type="text" 
+                                />
                             </label>
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Medical License Number</p>
-                                <input className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" type="text" defaultValue=""/>
+                                <input 
+                                    name="licenseNumber"
+                                    value={formData.licenseNumber}
+                                    onChange={handleChange}
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
+                                    type="text" 
+                                />
                             </label>
                             <label className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Specialty</p>
-                                <select className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all">
-                                    <option>Cardiovascular Disease</option>
-                                    <option>Internal Medicine</option>
-                                    <option>Neurology</option>
-                                    <option>Pediatrics</option>
+                                <select 
+                                    name="specialty"
+                                    value={formData.specialty}
+                                    onChange={handleChange}
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                                >
+                                    <option value="Cardiovascular Disease">Cardiovascular Disease</option>
+                                    <option value="General Practice">General Practice</option>
+                                    <option value="Internal Medicine">Internal Medicine</option>
+                                    <option value="Neurology">Neurology</option>
+                                    <option value="Pediatrics">Pediatrics</option>
+                                    <option value="Surgery">Surgery</option>
+                                    <option value="Dermatology">Dermatology</option>
                                 </select>
                             </label>
                             <label className="flex flex-col gap-2 md:col-span-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Professional Bio</p>
-                                <textarea className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" rows={3}>Board-certified cardiologist with over 12 years of experience specializing in preventive care and advanced diagnostic imaging.</textarea>
+                                <textarea 
+                                    name="bio"
+                                    value={formData.bio}
+                                    onChange={handleChange}
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
+                                    rows={3} 
+                                    placeholder="Brief professional summary..."
+                                />
                             </label>
                         </div>
                     </div>
@@ -70,41 +189,32 @@ export const DoctorSettingsPage = () => {
                             <span className="material-symbols-outlined text-primary">apartment</span>
                             <h2 className="text-[#0e171b] text-xl font-bold">Facility Affiliations</h2>
                         </div>
-                        <button className="text-primary text-sm font-bold flex items-center gap-1 hover:underline">
-                            <span className="material-symbols-outlined text-sm">add</span> Add Facility
-                        </button>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Primary Facility Card */}
-                        <div className="bg-white p-5 rounded-xl border-2 border-primary shadow-sm flex flex-col justify-between">
-                            <div>
-                                <div className="flex justify-between items-start mb-3">
-                                    <span className="bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase">Primary</span>
-                                    <button className="text-slate-400 hover:text-slate-600"><span className="material-symbols-outlined">more_vert</span></button>
-                                </div>
-                                <h3 className="font-bold text-[#0e171b] text-lg">Central Heart Institute</h3>
-                                <p className="text-[#4e7f97] text-sm flex items-center gap-1 mt-1">
-                                    <span className="material-symbols-outlined text-sm">location_on</span> 1200 Medical Center Dr, Suite 400
-                                </p>
-                            </div>
-                            <div className="mt-4 pt-4 border-t border-slate-100">
-                                <p className="text-xs text-slate-500">Role: Head of Diagnostics</p>
-                            </div>
-                        </div>
-                        {/* Secondary Facility Card */}
-                        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                            <div>
-                                <div className="flex justify-end items-start mb-3">
-                                    <button className="text-slate-400 hover:text-slate-600"><span className="material-symbols-outlined">more_vert</span></button>
-                                </div>
-                                <h3 className="font-bold text-[#0e171b] text-lg">St. Mary's Hospital</h3>
-                                <p className="text-[#4e7f97] text-sm flex items-center gap-1 mt-1">
-                                    <span className="material-symbols-outlined text-sm">location_on</span> 4500 Sunset Blvd, ER Wing
-                                </p>
-                            </div>
-                            <div className="mt-4 pt-4 border-t border-slate-100">
-                                <p className="text-xs text-slate-500">Role: Consultant Cardiologist</p>
-                            </div>
+                    
+                    <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                        <div className="grid grid-cols-1 gap-6 p-4">
+                             <label className="flex flex-col gap-2">
+                                <p className="text-[#0e171b] text-sm font-semibold">Primary Facility Name</p>
+                                <input 
+                                    name="facilityName"
+                                    value={formData.facilityName}
+                                    onChange={handleChange}
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
+                                    type="text" 
+                                    placeholder="e.g. Lagos University Teaching Hospital"
+                                />
+                            </label>
+                            <label className="flex flex-col gap-2">
+                                <p className="text-[#0e171b] text-sm font-semibold">Address / Location</p>
+                                <input 
+                                    name="facilityAddress"
+                                    value={formData.facilityAddress}
+                                    onChange={handleChange}
+                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
+                                    type="text" 
+                                    placeholder="e.g. 123 Health Ave, Lagos"
+                                />
+                            </label>
                         </div>
                     </div>
                 </section>

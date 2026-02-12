@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createClinicalRecord } from '@/services/db/recordService';
 import { regenerateTwinAnalysis } from '@/services/db/twinService';
+import { getUserProfile } from '@/services/db/userService';
 import { useAuth } from '@/context/AuthContext';
+import type { UserProfile } from '@/types/schema';
 import toast from 'react-hot-toast';
+import { differenceInYears } from 'date-fns';
 
 export const NewClinicalRecordPage = () => {
     const { id } = useParams();
-    const { user } = useAuth();
+    const { currentUser } = useAuth();
     const navigate = useNavigate();
     const [recordType, setRecordType] = useState('vitals');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -16,6 +19,22 @@ export const NewClinicalRecordPage = () => {
     const [showDraftModal, setShowDraftModal] = useState(false);
     const [medications, setMedications] = useState<any[]>([]);
     
+    const [patient, setPatient] = useState<UserProfile | null>(null);
+
+    useEffect(() => {
+        const fetchPatient = async () => {
+            if (id) {
+                try {
+                    const data = await getUserProfile(id);
+                    if (data) setPatient(data);
+                } catch (error) {
+                    console.error("Failed to load patient", error);
+                }
+            }
+        };
+        fetchPatient();
+    }, [id]);
+
     // Form States
     const [formData, setFormData] = useState({
         encounterDate: new Date().toISOString().slice(0, 16),
@@ -54,7 +73,7 @@ export const NewClinicalRecordPage = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!id || !user) {
+        if (!id || !currentUser) {
             toast.error("Missing patient or doctor context.");
             return;
         }
@@ -65,7 +84,7 @@ export const NewClinicalRecordPage = () => {
             await createClinicalRecord(id, {
                 recordType,
                 encounterDate: formData.encounterDate,
-                doctorAuthId: user.uid,
+                doctorAuthId: currentUser.uid,
                 vitals: {
                     sysBP: formData.sysBP ? Number(formData.sysBP) : undefined,
                     diaBP: formData.diaBP ? Number(formData.diaBP) : undefined,
@@ -113,11 +132,11 @@ export const NewClinicalRecordPage = () => {
                     <div className="flex flex-col gap-2">
                         <h1 className="text-[#0e171b] text-4xl font-black leading-tight tracking-[-0.033em]">Add Clinical Record</h1>
                         <div className="flex items-center gap-4 text-[#4e7f97] text-sm md:text-base">
-                            <span className="font-normal">Patient: <strong className="text-primary">--</strong></span>
+                            <span className="font-normal">Patient: <strong className="text-primary">{patient?.displayName || '--'}</strong></span>
                             <span className="h-4 w-[1px] bg-slate-300"></span>
-                            <span className="font-normal">ID: --</span>
+                            <span className="font-normal">ID: {patient?.uid?.substring(0, 8) || '--'}</span>
                             <span className="h-4 w-[1px] bg-slate-300"></span>
-                            <span className="font-normal">Age: --</span>
+                            <span className="font-normal">Age: {patient?.dateOfBirth ? differenceInYears(new Date(), new Date(patient.dateOfBirth)) : '--'}</span>
                         </div>
                     </div>
                     <div className="flex gap-3">
