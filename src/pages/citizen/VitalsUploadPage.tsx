@@ -5,6 +5,7 @@ import { useTwin } from '@/hooks/useTwin';
 import { regenerateTwinAnalysis } from '@/services/db/twinService';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { getSafeDate } from '@/utils/dateFormatter';
 
 export const VitalsUploadPage = () => {
     const navigate = useNavigate();
@@ -359,7 +360,7 @@ export const VitalsUploadPage = () => {
                         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Last Upload</p>
                         <p className="text-sm font-bold text-slate-900">
                              {twin?.updatedAt 
-                                ? format(twin.updatedAt.toDate ? twin.updatedAt.toDate() : new Date(twin.updatedAt), 'MMM d, yyyy') 
+                                ? format(twin.updatedAt.toDate ? twin.updatedAt.toDate() : new Date(twin.updatedAt as any), 'MMM d, yyyy') 
                                 : 'No Data'}
                         </p>
                     </div>

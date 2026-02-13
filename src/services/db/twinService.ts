@@ -91,7 +91,7 @@ export const createDigitalTwin = async (userId: string, vitals: any, gender: str
         userId: userId,
         createdAt: serverTimestamp() as any,
         updatedAt: serverTimestamp() as any, // Use serverTimestamp for creation too
-        status: (initialScore > 75 ? 'healthy' : 'attention_needed'), 
+        status: (initialScore > 75 ? 'healthy' : 'at-risk'), 
         overallScore: initialScore,
         systems: systems,
         attributes: {
@@ -206,6 +206,18 @@ export const regenerateTwinAnalysis = async (userId: string, newData: any, dataT
         // Merge systems
         const updatedSystems = { ...twin.systems, ...analysis.systems };
 
+        // Helper to normalize metrics for history snapshot (always numbers)
+        const normalizeMetrics = (metrics: any) => {
+            if (!metrics) return undefined;
+            const result: any = {};
+            if (metrics.systolic) result.systolic = typeof metrics.systolic === 'object' ? metrics.systolic.value : metrics.systolic;
+            if (metrics.diastolic) result.diastolic = typeof metrics.diastolic === 'object' ? metrics.diastolic.value : metrics.diastolic;
+            if (metrics.heartRate) result.heartRate = typeof metrics.heartRate === 'object' ? metrics.heartRate.value : metrics.heartRate;
+            if (metrics.temperature) result.temperature = typeof metrics.temperature === 'object' ? metrics.temperature.value : metrics.temperature;
+            // Add other fields if necessary
+            return result;
+        };
+
         const updates: Partial<DigitalTwin> = {
             overallScore: analysis.overallScore,
             systems: updatedSystems,
@@ -217,7 +229,7 @@ export const regenerateTwinAnalysis = async (userId: string, newData: any, dataT
                     score: analysis.overallScore,
                     changeReason: analysis.changeReason || `Update from ${dataType}`,
                     systems: analysis.systems,
-                    metrics: twin.metrics ? {...twin.metrics} : undefined
+                    metrics: normalizeMetrics(twin.metrics)
                 }
             ]
         };
@@ -241,7 +253,7 @@ export const regenerateTwinAnalysis = async (userId: string, newData: any, dataT
             
             // Update the history entry we just created to include these NEW metrics instead of old ones
             const historyEntry = (updates.history as any[]).pop();
-            historyEntry.metrics = newMetrics;
+            historyEntry.metrics = normalizeMetrics(newMetrics);
             (updates.history as any[]).push(historyEntry);
         }
 

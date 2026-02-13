@@ -8,6 +8,7 @@ import { getUserRecords, createClinicalRecord } from '@/services/db/recordServic
 import { type UserProfile, type HealthRecord } from '@/types/schema';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
+import { getSafeDate } from '@/utils/dateFormatter';
 
 export const PatientDetailPage = () => {
     const { id } = useParams();
@@ -49,7 +50,7 @@ export const PatientDetailPage = () => {
         });
     }, [records, activeTab]);
 
-    const prescriptions = useMemo(() => records.filter(r => r.type === 'prescription'), [records]);
+    const prescriptions = useMemo(() => records.filter(r => (r as any).type === 'prescription'), [records]);
 
     return (
         <div className="flex-1 bg-[#f6f7f8] min-h-full font-display text-[#0e171b]">
@@ -309,13 +310,13 @@ export const PatientDetailPage = () => {
 
                                         {/* Records List */}
                                         {!loadingRecords && displayedRecords.map((record) => {
-                                            const isVitals = record.type === 'vitals' || record.title?.toLowerCase().includes('vital');
+                                            const isVitals = (record as any).type === 'vitals' || record.title?.toLowerCase().includes('vital');
                                             const isLab = record.type.includes('lab');
                                             
                                             // Safe Date Formatting
                                             let dateStr = 'Unknown Date';
                                             try {
-                                                const d = record.date?.toDate ? record.date.toDate() : new Date(record.date);
+                                                const d = getSafeDate(record.date);
                                                 dateStr = format(d, 'MMM d, HH:mm');
                                             } catch (e) { console.error('Date error', e); }
 
@@ -468,7 +469,7 @@ export const PatientDetailPage = () => {
                                                 records.map((record) => {
                                                     let dStr = 'Unknown';
                                                     try {
-                                                        const d = record.date?.toDate ? record.date.toDate() : new Date(record.date);
+                                                        const d = getSafeDate(record.date);
                                                         dStr = format(d, 'MMM d, yyyy HH:mm');
                                                     } catch(e) {}
                                                     
@@ -544,9 +545,9 @@ export const PatientDetailPage = () => {
                                                         <span className="px-2 py-1 bg-green-50 text-green-700 text-xs font-bold rounded uppercase">Active</span>
                                                     </div>
                                                     
-                                                    {rx.details?.medications && rx.details.medications.length > 0 && (
+                                                    {(rx as any)?.details?.medications && (rx as any).details.medications.length > 0 && (
                                                         <div className="border-t border-slate-50 pt-3 mt-1 space-y-2">
-                                                            {rx.details.medications.map((med: any, i: number) => (
+                                                            {(rx as any).details.medications.map((med: any, i: number) => (
                                                                 <div key={i} className="flex justify-between text-sm">
                                                                     <span className="font-medium text-slate-700">{med.name} {med.dosage}</span>
                                                                     <span className="text-slate-400">{med.frequency}</span>
@@ -556,7 +557,7 @@ export const PatientDetailPage = () => {
                                                     )}
                                                     
                                                     <div className="flex justify-between items-center text-xs text-slate-400 mt-2">
-                                                        <span>Prescribed: {rx.date?.toDate ? format(rx.date.toDate(), 'MMM d, yyyy') : 'Unknown'}</span>
+                                                        <span>Prescribed: {format(getSafeDate(rx.date), 'MMM d, yyyy')}</span>
                                                         <span className="font-medium text-primary">Refills: Available</span>
                                                     </div>
                                                 </div>
@@ -659,9 +660,9 @@ export const PatientDetailPage = () => {
                                 <div className="space-y-4">
                                     <div className="bg-slate-800 p-4 rounded-xl">
                                         <p className="text-slate-400 text-xs uppercase font-bold mb-1">Current Status</p>
-                                        <p className={`font-bold ${twin?.status === 'Critical' ? 'text-red-400' : 'text-white'}`}>{twin?.status || 'Normal'}</p>
+                                        <p className={`font-bold ${(twin?.status as any) === 'Critical' || twin?.status === 'critical' ? 'text-red-400' : 'text-white'}`}>{twin?.status || 'Normal'}</p>
                                         <p className="text-slate-400 text-sm mt-2">
-                                            {twin?.status === 'Critical' ? 'Immediate attention required.' : 'Patient is stable.'}
+                                            {(twin?.status as any) === 'Critical' || twin?.status === 'critical' ? 'Immediate attention required.' : 'Patient is stable.'}
                                         </p>
                                     </div>
                                     <div className="bg-slate-800 p-4 rounded-xl">
@@ -669,16 +670,16 @@ export const PatientDetailPage = () => {
                                         {twin?.metrics?.heartRate ? (
                                              <div className="flex justify-between items-center mt-2">
                                                 <span className="text-white text-sm">Heart Rate</span>
-                                                <span className="text-green-400 font-bold">{twin.metrics.heartRate.value || '--'} BPM</span>
+                                                <span className="text-green-400 font-bold">{(twin.metrics.heartRate as any)?.value || twin.metrics.heartRate || '--'} BPM</span>
                                             </div>
                                         ) : (
                                             <p className="text-slate-500 text-sm mt-1">No recent vitals synced.</p>
                                         )}
-                                         {twin?.metrics?.bloodPressure && (
+                                         {(twin?.metrics as any)?.bloodPressure && (
                                              <div className="flex justify-between items-center mt-2">
                                                 <span className="text-white text-sm">BP</span>
                                                 <span className="text-green-400 font-bold">
-                                                    {twin.metrics.bloodPressure.systolic}/{twin.metrics.bloodPressure.diastolic}
+                                                    {(twin?.metrics as any)?.bloodPressure?.systolic}/{(twin?.metrics as any)?.bloodPressure?.diastolic}
                                                 </span>
                                             </div>
                                         )}
@@ -709,7 +710,7 @@ export const PatientDetailPage = () => {
                                     <p className="text-sm text-slate-500 mt-1">
                                         {(() => {
                                             try {
-                                                const d = selectedRecord.date?.toDate ? selectedRecord.date.toDate() : new Date(selectedRecord.date);
+                                                const d = selectedRecord.date?.toDate ? selectedRecord.date.toDate() : new Date(selectedRecord.date as any);
                                                 return format(d, 'MMM d, yyyy - h:mm a');
                                             } catch(e) { return 'Date Unknown'; }
                                         })()}

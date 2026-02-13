@@ -21,8 +21,8 @@ export const DigitalTwinPage = () => {
         },
         { 
             name: 'abs', 
-            value: twin.systems?.digestive, 
-            reason: twin.systems?.digestive && twin.systems.digestive < 75 ? 'Digestive imbalance' : undefined
+            value: (twin.systems as any)?.digestive, 
+            reason: (twin.systems as any)?.digestive && (twin.systems as any).digestive < 75 ? 'Digestive imbalance' : undefined
         },         
         { 
             name: 'head', 

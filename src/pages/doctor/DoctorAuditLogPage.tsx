@@ -130,7 +130,7 @@ export const DoctorAuditLogPage = () => {
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-slate-500 text-sm">
-                                                {log.metadata?.ip || '192.168.x.x'} <span className="text-slate-300 mx-1">•</span> Web Client
+                                                {String((log.metadata as any)?.ip || '192.168.x.x')} <span className="text-slate-300 mx-1">•</span> Web Client
                                             </td>
                                         </tr>
                                     ))

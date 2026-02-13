@@ -2,7 +2,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { DoctorSidebar } from './DoctorSidebar';
 import { DoctorBottomNav } from './DoctorBottomNav';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DraggableAiIcon } from '../common/DraggableAiIcon';
 
 export const DoctorLayout = () => {
     const location = useLocation();
@@ -41,7 +40,6 @@ export const DoctorLayout = () => {
                     </AnimatePresence>
                 </main>
                 
-                <DraggableAiIcon />
                 <DoctorBottomNav />
             </div>
         </div>

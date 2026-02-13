@@ -22,6 +22,8 @@ export interface UserProfile {
       specialty?: string;
       bio?: string;
       yearsExperience?: string | number;
+      licenseNumber?: string; // Included here for form handling
+      medicalLicenseNumber?: string;
   };
   
   // Citizen specific
@@ -32,6 +34,7 @@ export interface UserProfile {
   photoURL?: string;
   nin?: string;
   dob?: string;
+  dateOfBirth?: string; // Add alias for dob
   genotype?: string;
   bloodType?: string;
   nationality?: string;
@@ -58,6 +61,8 @@ export interface DigitalTwin {
         cardiovascular: number; // 0-100
         respiratory: number;
         nervous: number;
+        digestive?: number; // Added
+        immune?: number; // Added
         // ... expandable
     };
 
@@ -71,12 +76,18 @@ export interface DigitalTwin {
     };
 
     // Latest Raw Vitals for Display
+    // Metrics can be simple numbers OR objects with value/trend/status/etc (runtime flexibility)
     metrics?: {
-        systolic?: number;
-        diastolic?: number;
-        heartRate?: number;
-        temperature?: number;
-        oxygenSat?: number;
+        systolic?: number | { value: number, [key: string]: any };
+        diastolic?: number | { value: number, [key: string]: any };
+        heartRate?: number | { value: number, [key: string]: any };
+        temperature?: number | { value: number, [key: string]: any };
+        oxygenSat?: number | { value: number, [key: string]: any };
+        // For structured BP in some views
+        bloodPressure?: {
+            systolic: number;
+            diastolic: number;
+        };
     };
 
     // Evolution History (Snapshot summaries)
@@ -87,6 +98,7 @@ export interface DigitalTwin {
 export interface TwinSnapshot {
     date: Timestamp;
     score: number;
+    status?: string; // Added status
     changeReason: string; // e.g., "New blood test results"
     recordId?: string; // Link to source data
     metrics?: {
@@ -94,6 +106,7 @@ export interface TwinSnapshot {
         diastolic?: number;
         heartRate?: number;
         temperature?: number;
+        weight?: number; // Added weight
     };
     systems?: {
         cardiovascular: number;
@@ -109,7 +122,7 @@ export interface HealthRecord {
     id: string;
     userId: string;
     twinId: string;
-    type: 'lab_result' | 'clinical_note' | 'imaging' | 'device_data' | 'manual_entry';
+    type: 'lab_result' | 'clinical_note' | 'imaging' | 'device_data' | 'manual_entry' | 'prescription' | 'vitals'; // Added prescription and vitals
     date: Timestamp;
     uploadedAt: Timestamp;
     
@@ -129,6 +142,9 @@ export interface HealthRecord {
     
     // Extracted Data (Structured)
     metrics?: Record<string, number | string>;
+    
+    // Extended Details
+    details?: any; // To support flexible details like vitals or medications
 }
 
 // 4. Audit Logs Collection: /audit/{logId}

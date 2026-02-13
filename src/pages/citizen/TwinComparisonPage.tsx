@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { useTwin } from '@/hooks/useTwin';
 import { format } from 'date-fns';
+import { getSafeDate } from '@/utils/dateFormatter';
 
 export const TwinComparisonPage = () => {
     const navigate = useNavigate();
@@ -34,8 +35,8 @@ export const TwinComparisonPage = () => {
         return { snapshotA: verA, snapshotB: verB };
     }, [twin, versions]);
 
-    const dateA = snapshotA ? format(snapshotA.date?.toDate ? snapshotA.date.toDate() : new Date(snapshotA.date), 'MMM d, HH:mm') : '--';
-    const dateB = snapshotB ? format(snapshotB.date?.toDate ? snapshotB.date.toDate() : new Date(snapshotB.date), 'MMM d, HH:mm') : '--';
+    const dateA = snapshotA ? format(getSafeDate(snapshotA.date), 'MMM d, HH:mm') : '--';
+    const dateB = snapshotB ? format(getSafeDate(snapshotB.date), 'MMM d, HH:mm') : '--';
     const scoreA = snapshotA?.score || 0;
     const scoreB = snapshotB?.score || 0;
     const scoreDiff = scoreB - scoreA;
@@ -131,7 +132,7 @@ export const TwinComparisonPage = () => {
                                         <span className="bg-slate-200 text-slate-700 text-xs font-bold px-2 py-0.5 rounded">OLD</span>
                                         <h3 className="text-lg font-bold text-slate-900">{dateA}</h3>
                                     </div>
-                                    <p className="text-sm text-slate-500">{snapshotA?.status || 'No Data'}</p>
+                                    <p className="text-sm text-slate-500">{(snapshotA as any)?.status || 'No Data'}</p>
                                 </div>
                                 <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm">
                                     <div className="flex flex-col text-right">
@@ -159,7 +160,7 @@ export const TwinComparisonPage = () => {
                                         <span className="bg-primary text-white text-xs font-bold px-2 py-0.5 rounded">NEW</span>
                                         <h3 className="text-lg font-bold text-slate-900">{dateB}</h3>
                                     </div>
-                                    <p className="text-sm text-slate-500">{snapshotB?.status || 'No Data'}</p>
+                                    <p className="text-sm text-slate-500">{(snapshotB as any)?.status || 'No Data'}</p>
                                 </div>
                                 <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm">
                                     <div className="flex flex-col text-right">
@@ -272,14 +273,14 @@ export const TwinComparisonPage = () => {
                                     <div>
                                         <p className="text-xs text-slate-400 uppercase font-bold mb-1">Weight</p>
                                         <p className="text-xl font-bold text-slate-900">
-                                            {formatValue(snapshotA?.metrics?.weight, 'kg')}
+                                            {formatValue((snapshotA?.metrics as any)?.weight, 'kg')}
                                         </p>
                                     </div>
                                     <div className="text-right">
                                         <p className="text-xs text-slate-400 uppercase font-bold mb-1">Weight</p>
                                         <p className="text-xl font-bold text-slate-900">
-                                             {formatValue(snapshotB?.metrics?.weight, 'kg')}
-                                             {getDiff(snapshotA?.metrics?.weight, snapshotB?.metrics?.weight)}
+                                             {formatValue((snapshotB?.metrics as any)?.weight, 'kg')}
+                                             {getDiff((snapshotA?.metrics as any)?.weight, (snapshotB?.metrics as any)?.weight)}
                                         </p>
                                     </div>
                                 </div>

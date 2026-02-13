@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { UserProfile } from '@/types/schema';
 import toast from 'react-hot-toast';
 import { differenceInYears } from 'date-fns';
+import { getSafeDate } from '@/utils/dateFormatter';
 
 export const NewClinicalRecordPage = () => {
     const { id } = useParams();
@@ -136,7 +137,7 @@ export const NewClinicalRecordPage = () => {
                             <span className="h-4 w-[1px] bg-slate-300"></span>
                             <span className="font-normal">ID: {patient?.uid?.substring(0, 8) || '--'}</span>
                             <span className="h-4 w-[1px] bg-slate-300"></span>
-                            <span className="font-normal">Age: {patient?.dateOfBirth ? differenceInYears(new Date(), new Date(patient.dateOfBirth)) : '--'}</span>
+                            <span className="font-normal">Age: {(patient as any)?.dob || (patient as any)?.dateOfBirth ? differenceInYears(new Date(), getSafeDate((patient as any)?.dob || (patient as any)?.dateOfBirth)) : '--'}</span>
                         </div>
                     </div>
                     <div className="flex gap-3">

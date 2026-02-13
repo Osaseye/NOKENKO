@@ -70,11 +70,15 @@ export const ProviderRegisterPage = () => {
             displayName: fullName,
             role: 'provider',
             nokenkoId,
+            facility,
             professionalInfo: {
-                licenseNumber,
-                facility,
+                // licenseNumber is mapped to medicalLicenseNumber in the interface or needs to be added
+                // but checking schema again, medicalLicenseNumber is top level. licenseNumber might be inside prof info in some legacy code?
+                // Schema says: professionalInfo?: { specialty?, bio?, yearsExperience? }
+                // Schema also says top level: medicalLicenseNumber?: string; licenseNumber?: string;
                 specialty: 'General Practice' // Default
-            }
+            },
+            medicalLicenseNumber: licenseNumber
         });
 
         toast.success("Account created successfully!");

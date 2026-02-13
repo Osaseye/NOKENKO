@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTwin } from '@/hooks/useTwin';
 import { useAuth } from '@/context/AuthContext';
 import { format } from 'date-fns';
+import { getSafeDate } from '@/utils/dateFormatter';
 
 export const TwinHistoryPage = () => {
     const navigate = useNavigate();
@@ -21,11 +22,11 @@ export const TwinHistoryPage = () => {
     const versionsList = useMemo(() => {
         if (!twin) return [];
         
-        let history = twin.history || [];
+        let history: any[] = twin.history || [];
         
         // If no history exists but twin exists, show the initial creation as a version
         if (history.length === 0 && twin.createdAt) {
-             const createdDate = twin.createdAt?.toDate ? twin.createdAt.toDate() : new Date(twin.createdAt);
+             const createdDate = getSafeDate(twin.createdAt);
              history = [{
                 date: createdDate,
                 score: twin.overallScore || 0,

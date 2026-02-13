@@ -85,6 +85,14 @@ service cloud.firestore {
       // Allow writing logs (e.g., "Doctor viewed Patient X")
       allow create: if isAuthenticated() && request.resource.data.actorId == request.auth.uid;
     }
+
+    // 4b. Daily Logs (for Citizen Journaling)
+    match /daily_logs/{logId} {
+        allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+        allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+        allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+        allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
     
     // 5. Access Requests
     match /access_requests/{requestId} {
