@@ -40,14 +40,31 @@ export const LoginPage = () => {
     
     // Redirect register attempts to the dedicated onboarding flow
     if (authMode === 'register') {
-      // Save entered data to pre-fill onboarding
-      if (emailOrPhone || password || fullname) {
-          sessionStorage.setItem('onboarding_data', JSON.stringify({
-              email: emailOrPhone,
-              password: password,
-              fullName: fullname
-          }));
+      // Validation for Registration
+      if (!fullname.trim()) {
+        setError('Please enter your full name.');
+        return;
       }
+      if (!emailOrPhone.trim()) {
+        setError('Please enter your email or phone.');
+        return;
+      }
+      if (password.length < 8) {
+        setError('Password must be at least 8 characters long.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+
+      // Save entered data to pre-fill onboarding
+      sessionStorage.setItem('onboarding_data', JSON.stringify({
+          email: emailOrPhone,
+          password: password,
+          fullName: fullname
+      }));
+      
       navigate('/onboarding/identity');
       return;
     }
@@ -271,18 +288,18 @@ export const LoginPage = () => {
 
             {/* Confirm Password (Register Only) */}
             {authMode === 'register' && (
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-700 ml-1" htmlFor="confirmPassword">
-                  Confirm Password
+              <div className="space-y-1.5 animate-in slide-in-from-top-2 fade-in duration-300">
+                <label className="text-sm font-semibold text-slate-700 ml-1" htmlFor="confirmPassword">
+                    Confirm Password
                 </label>
                 <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span className="material-symbols-outlined text-slate-400 transition-colors text-[18px]">lock</span>
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <span className="material-symbols-outlined text-slate-400 group-focus-within:text-primary transition-colors text-[20px]">lock_reset</span>
                   </div>
                   <input
                     id="confirmPassword"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder="Confirm Password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm"

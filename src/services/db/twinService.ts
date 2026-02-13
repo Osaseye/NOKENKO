@@ -102,10 +102,10 @@ export const createDigitalTwin = async (userId: string, vitals: any, gender: str
             bloodType: vitals?.bloodType || 'Unknown'
         },
         metrics: {
-            systolic: Number(vitals?.systolic) || undefined,
-            diastolic: Number(vitals?.diastolic) || undefined,
-            heartRate: Number(vitals?.heartRate) || undefined,
-            temperature: Number(vitals?.temperature) || undefined,
+            ...(vitals?.systolic && { systolic: Number(vitals.systolic) }),
+            ...(vitals?.diastolic && { diastolic: Number(vitals.diastolic) }),
+            ...(vitals?.heartRate && { heartRate: Number(vitals.heartRate) }),
+            ...(vitals?.temperature && { temperature: Number(vitals.temperature) }),
         },
         history: [{
             date: new Date() as any, 

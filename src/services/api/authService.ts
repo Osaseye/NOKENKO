@@ -2,7 +2,8 @@ import {
     createUserWithEmailAndPassword, 
     signInWithEmailAndPassword, 
     signOut as firebaseSignOut,
-    updateProfile
+    updateProfile,
+    deleteUser
 } from 'firebase/auth';
 import { 
     ref, 
@@ -39,10 +40,11 @@ export const updateProfilePhoto = async (userId: string, file: File) => {
 
 // Sign Up Flow (Registration + Profile + Twin)
 export const registerCitizen = async (email: string, password: string, onboardingData: any) => {
+    let user: User | null = null;
     try {
         // 1. Create Auth User
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
+        user = userCredential.user;
 
         // 2. Update Auth Profile
         await updateProfile(user, {
@@ -84,8 +86,19 @@ export const registerCitizen = async (email: string, password: string, onboardin
         });
 
         return user;
-    } catch (error) {
+    } catch (error: any) {
         console.error("Registration Error:", error);
+        
+        // If we created a user but failed to complete the profile/twin setup, roll back by deleting the user.
+        // This allows the user to click "Create Twin" again without "Email already in use" error.
+        if (user && error.code !== 'auth/email-already-in-use') {
+             try {
+                 await deleteUser(user);
+                 console.log("Rolled back user creation due to error");
+             } catch (cleanupError) {
+                 console.error("Failed to cleanup user:", cleanupError);
+             }
+        }
         throw error;
     }
 };
