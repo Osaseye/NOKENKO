@@ -1,8 +1,8 @@
 // Common Card component
 
-import type { ReactNode } from 'react';
+import type { ReactNode, HTMLAttributes } from 'react';
 
-interface CardProps {
+interface CardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   className?: string;
   variant?: 'default' | 'bordered' | 'elevated';
@@ -14,6 +14,7 @@ export const Card = ({
   className = '',
   variant = 'default',
   padding = 'md',
+  ...props
 }: CardProps) => {
   const baseStyles = 'bg-white rounded-lg';
   
@@ -31,7 +32,10 @@ export const Card = ({
   };
 
   return (
-    <div className={`${baseStyles} ${variants[variant]} ${paddings[padding]} ${className}`}>
+    <div 
+      className={`bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}
+      {...props}
+    >
       {children}
     </div>
   );

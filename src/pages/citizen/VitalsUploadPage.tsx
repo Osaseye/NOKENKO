@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useTwin } from '@/hooks/useTwin';
 import { regenerateTwinAnalysis } from '@/services/db/twinService';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { getSafeDate } from '@/utils/dateFormatter';
 

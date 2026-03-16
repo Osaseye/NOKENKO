@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTwin } from '@/hooks/useTwin';
 import { getUserProfile } from '@/services/db/userService';
 import type { UserProfile } from '@/types/schema';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/services/firebase';
 

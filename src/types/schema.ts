@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 
 // User Roles
-export type UserRole = 'citizen' | 'provider' | 'admin';
+export type UserRole = 'citizen' | 'provider' | 'hospital_admin' | 'admin';
 
 // 1. User Profile Collection: /users/{userId}
 export interface UserProfile {
@@ -13,7 +13,9 @@ export interface UserProfile {
   updatedAt: Timestamp;
   
   // Role-specific fields
+  hospitalId?: string; // Links providers to a Hospital Admin
   providerId?: string; // For doctors
+  tempPassword?: string; // Temporary password for initial login (Admin visible)
   medicalLicenseNumber?: string; // Renamed from licenseNumber to match usage
   licenseNumber?: string; // valid alias
   nokenkoId?: string; // Public ID (DR-xxx or P-xxx)

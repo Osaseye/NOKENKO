@@ -8,7 +8,8 @@ import {
     onSnapshot,
     doc,
     updateDoc,
-    getDoc
+    getDoc,
+    arrayUnion
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { UserProfile } from '@/types/schema';
@@ -19,10 +20,12 @@ const QR_SESSIONS_COLLECTION = 'qr_sessions';
 
 export interface AccessRequest {
     id?: string;
-    doctorId: string;
-    doctorName: string;
+    requesterId: string; // ID of the Admin or Doctor requesting
+    requesterName: string;
+    requesterRole: 'provider' | 'hospital_admin';
     patientId: string;
     status: 'pending' | 'approved' | 'rejected' | 'expired';
+    delegatedDoctorIds?: string[]; // Array of doctors granted access
     createdAt: any;
     updatedAt: any;
 }
@@ -90,12 +93,28 @@ export const searchPatient = async (searchTerm: string): Promise<UserProfile | n
     return null;
 };
 
-// Initiate an access request
-export const requestPatientAccess = async (doctorId: string, doctorName: string, patientId: string) => {
-    // Check if there is already a pending request
+// Get direct requests made by the hospital/admin
+export const getHospitalRequests = async (adminId: string): Promise<AccessRequest[]> => {
+    try {
+        const q = query(
+            collection(db, ACCESS_REQUESTS_COLLECTION),
+            where('requesterId', '==', adminId)
+            // We want all statutes or just approved? Usually approved + pending
+        );
+        const snap = await getDocs(q);
+        return snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as AccessRequest));
+    } catch (error) {
+        console.error("Error fetching hospital requests:", error);
+        return [];
+    }
+};
+
+// Initiate an access request (Admin or Doctor)
+export const requestPatientAccess = async (requesterId: string, requesterName: string, requesterRole: 'provider' | 'hospital_admin', patientId: string) => {
+    // Check if there is already a pending request from this requester
     const q = query(
         collection(db, ACCESS_REQUESTS_COLLECTION),
-        where('doctorId', '==', doctorId),
+        where('requesterId', '==', requesterId),
         where('patientId', '==', patientId),
         where('status', '==', 'pending')
     );
@@ -105,11 +124,13 @@ export const requestPatientAccess = async (doctorId: string, doctorName: string,
         return { success: false, message: 'Request already pending', id: existing.docs[0].id };
     }
 
-    const newRequest: Omit<AccessRequest, 'id'> = {
-        doctorId,
-        doctorName,
+    const newRequest: any = {
+        requesterId,
+        requesterName,
+        requesterRole,
         patientId,
         status: 'pending',
+        delegatedDoctorIds: [], // Start empty
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
     };
@@ -118,11 +139,19 @@ export const requestPatientAccess = async (doctorId: string, doctorName: string,
 
     // Create a notification for the patient
     try {
+        const title = requesterRole === 'hospital_admin' 
+            ? `${requesterName} Request` 
+            : 'Doctor Access Request';
+            
+        const msg = requesterRole === 'hospital_admin' 
+            ? `${requesterName} has requested access to your health records.` 
+            : `Dr. ${requesterName} has requested access to your health records.`;
+
         await addDoc(collection(db, 'notifications'), {
             userId: patientId,
             type: 'access_request',
-            title: 'New Access Request',
-            message: `Dr. ${doctorName} has requested access to your health records.`,
+            title: title,
+            message: msg,
             read: false,
             actionLink: '/settings',
             createdAt: serverTimestamp()
@@ -134,7 +163,7 @@ export const requestPatientAccess = async (doctorId: string, doctorName: string,
     return { success: true, message: 'Request sent', id: docRef.id };
 };
 
-// Subscribe to request status (for the Doctor waiting screen)
+// Subscribe to request status (for the Doctor/Admin waiting screen)
 export const subscribeToRequestStatus = (requestId: string, callback: (status: string) => void) => {
     return onSnapshot(doc(db, ACCESS_REQUESTS_COLLECTION, requestId), (doc) => {
         if (doc.exists()) {
@@ -144,18 +173,49 @@ export const subscribeToRequestStatus = (requestId: string, callback: (status: s
     });
 };
 
-// Check if active access exists (re-verification) - returns boolean
+// Check if active access exists (Checks delegation or direct approval)
 export const checkActiveAccess = async (doctorId: string, patientId: string) => {
-    // In a real app, we'd check for an approved request that hasn't expired
-    // For now, look for any 'approved' request
-    const q = query(
+    // 1. Check for delegation (The new standard way)
+    const qDelegated = query(
         collection(db, ACCESS_REQUESTS_COLLECTION),
-        where('doctorId', '==', doctorId),
         where('patientId', '==', patientId),
+        where('delegatedDoctorIds', 'array-contains', doctorId),
         where('status', '==', 'approved')
     );
-    const snap = await getDocs(q);
-    return !snap.empty;
+    const snapDelegated = await getDocs(qDelegated);
+    if (!snapDelegated.empty) return true;
+
+    // 2. Check for direct request (Legacy or Direct Doctor access)
+    // We check 'requesterId' == doctorId
+    const qDirect = query(
+        collection(db, ACCESS_REQUESTS_COLLECTION),
+        where('patientId', '==', patientId),
+        where('requesterId', '==', doctorId),
+        where('status', '==', 'approved')
+    );
+    const snapDirect = await getDocs(qDirect);
+    
+    return !snapDirect.empty;
+};
+
+// NEW: Delegate Access to a Doctor (Admin Function)
+export const delegatePatientAccess = async (requestId: string, doctorId: string) => {
+    if (!requestId || !doctorId) throw new Error("Invalid request or doctor ID.");
+
+    // Using arrayUnion for safe concurrent updates
+    const requestRef = doc(db, ACCESS_REQUESTS_COLLECTION, requestId);
+    
+    // Optimistic update - Firestore handles existence check or will fail silently/with permission error if doesn't exist/allowed
+    // But to be UX friendly, let's just do update.
+    try {
+        await updateDoc(requestRef, {
+            delegatedDoctorIds: arrayUnion(doctorId),
+            updatedAt: serverTimestamp()
+        });
+    } catch (error: any) {
+        console.error("Error delegating access:", error);
+        throw new Error("Could not update access record: " + error.message);
+    }
 };
 
 // For the Patient: Get pending requests
@@ -181,22 +241,27 @@ export const respondToAccessRequest = async (requestId: string, approved: boolea
     });
 };
 
+
+// Get all patients assigned to a specific doctor (Delegated Access)
 export const getMyPatients = async (doctorId: string): Promise<UserProfile[]> => {
     try {
+        // Find requests where this doctor is in the delegated list
         const q = query(
             collection(db, ACCESS_REQUESTS_COLLECTION),
-            where('doctorId', '==', doctorId),
+            where('delegatedDoctorIds', 'array-contains', doctorId),
             where('status', '==', 'approved')
         );
         const snap = await getDocs(q);
         
         if (snap.empty) return [];
 
+        // Extract unique patient IDs
         const patientIds = [...new Set(snap.docs.map(doc => doc.data().patientId))];
         
-        // Fetch patient profiles
-        // We use Promise.all for parallel fetching. 
-        // In production with large lists, this should be paginated or denormalized.
+        if (patientIds.length === 0) return [];
+
+        // Fetch patient profiles in parallel
+        // For large datasets, this should use 'in' queries in batches of 10 or pagination
         const userRef = collection(db, USERS_COLLECTION);
         const patientPromises = patientIds.map(pid => getDoc(doc(userRef, pid)));
         
@@ -204,7 +269,7 @@ export const getMyPatients = async (doctorId: string): Promise<UserProfile[]> =>
         
         return patientSnaps
             .filter(docSnap => docSnap.exists())
-            .map(docSnap => docSnap.data() as UserProfile);
+            .map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as unknown as UserProfile));
     } catch (error) {
         console.error("Error fetching my patients:", error);
         return [];
@@ -212,24 +277,23 @@ export const getMyPatients = async (doctorId: string): Promise<UserProfile[]> =>
 };
 
 export const getDoctorStats = async (doctorId: string) => {
-    // Basic stats implementation
     try {
-        // 1. Total Patients
+        // 1. Total Patients (Delegated)
         const q = query(
             collection(db, ACCESS_REQUESTS_COLLECTION),
-            where('doctorId', '==', doctorId),
+            where('delegatedDoctorIds', 'array-contains', doctorId),
             where('status', '==', 'approved')
         );
         const snap = await getDocs(q);
-        const totalPatients = new Set(snap.docs.map(doc => doc.data().patientId)).size;
+        const totalPatients = snap.size; // Direct size count is faster than Set if 1 request per patient
 
-        // 2. Today's Appointments (Mock for now, as we don't have an appointments collection yet)
+        // 2. Today's Appointments (Mock)
         const todayAppointments = 0; 
 
         return {
             totalPatients,
             todayAppointments,
-            criticalAlerts: 0 // Mock
+            criticalAlerts: 0
         };
     } catch (error) {
         console.error("Error fetching doctor stats:", error);

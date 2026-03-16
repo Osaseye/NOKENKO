@@ -6,7 +6,7 @@ import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/services/firebase';
 import { getUserProfile } from '@/services/db/userService';
 import type { UserProfile } from '@/types/schema';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export const QrScanPage = () => {
   const navigate = useNavigate();

@@ -8,7 +8,8 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/services/firebase';
 import { format } from 'date-fns';
 import type { AccessRequest } from '@/services/db/doctorService';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
+import { ShieldCheck, X, Check } from 'lucide-react';
 
 // Helper to safely extract metric values which might be objects { value, trend }
 const getVal = (val: any) => {
@@ -71,48 +72,50 @@ export const DashboardPage = () => {
   }, [currentUser?.uid]);
 
   const triggerAccessToast = (req: AccessRequest) => {
-      toast((t) => (
-          <div className="flex flex-col gap-3 min-w-[300px]">
-              <div className="flex items-center gap-3">
-                  <div className="size-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined">local_hospital</span>
+      // Determine requester display name safely
+      const requesterDisplay = req.requesterName || (req as any).doctorName || (req.requesterRole === 'hospital_admin' ? 'A Hospital' : 'A Doctor');
+      
+      toast.custom((id) => (
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-4 w-full max-w-sm animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="flex items-start gap-4">
+                  <div className="p-3 bg-blue-50 rounded-full text-blue-600 shrink-0 border border-blue-100">
+                      <ShieldCheck className="w-6 h-6" />
                   </div>
-                  <div>
-                      <h4 className="font-bold text-slate-900 leading-tight">Access Request Received</h4>
-                      <p className="text-sm text-slate-500">{req.doctorName || 'A Doctor'} is requesting access.</p>
+                  <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-slate-900 leading-tight mb-1">Access Request</h4>
+                      <p className="text-sm text-slate-500 leading-relaxed">
+                          <span className="font-semibold text-slate-800">{requesterDisplay}</span> is requesting permission to view your health records.
+                      </p>
                   </div>
               </div>
-              <div className="flex gap-2 w-full mt-1">
+              
+              <div className="flex items-center gap-3 mt-4 pl-[52px]">
                   <button 
                       onClick={() => {
                           respondToAccessRequest(req.id!, false);
-                          toast.dismiss(t.id);
+                          toast.dismiss(id);
                       }}
-                      className="flex-1 px-4 py-2 rounded-lg text-slate-600 font-bold text-xs bg-slate-100 hover:bg-slate-200"
+                      className="px-4 py-2 rounded-lg text-slate-500 text-xs font-bold hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all flex items-center gap-2"
                   >
+                      <X className="w-3.5 h-3.5" />
                       Deny
                   </button>
                   <button 
                       onClick={() => {
                           respondToAccessRequest(req.id!, true);
-                          toast.success("Access Granted");
-                          toast.dismiss(t.id);
+                          toast.success(`Access granted to ${requesterDisplay}`);
+                          toast.dismiss(id);
                       }}
-                      className="flex-1 px-4 py-2 rounded-lg text-white font-bold text-xs bg-blue-600 hover:bg-blue-700 shadow-sm"
+                      className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-sm shadow-blue-200 hover:shadow-md transition-all flex items-center gap-2"
                   >
+                      <Check className="w-3.5 h-3.5" />
                       Allow Access
                   </button>
               </div>
           </div>
-      ), {
-          duration: Infinity, // Important: Don't auto-dismiss until action taken
-          position: 'top-center',
-          style: {
-              background: '#fff',
-              padding: '16px',
-              borderRadius: '16px',
-              boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
-          }
+      ), { 
+          duration: Infinity, 
+          position: 'top-right'
       });
   };
 

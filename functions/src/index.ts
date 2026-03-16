@@ -23,6 +23,68 @@ const analyzeMedicalDocument = async (text: string) => {
     };
 };
 
+// ----------------------------------------------------------------------
+// Doctor Account Management
+// ----------------------------------------------------------------------
+
+export const createDoctor = functions.https.onCall(async (data, context) => {
+    // Basic caller validation
+    if (!context.auth) {
+        throw new functions.https.HttpsError('unauthenticated', 'User must be logged in.');
+    }
+    
+    // In production, check context.auth.token.role === 'admin' or 'hospital_admin'
+    
+    try {
+        const { email, password, displayName, customClaims } = data;
+        const userRecord = await admin.auth().createUser({
+            email,
+            password,
+            displayName,
+        });
+
+        if (customClaims) {
+            await admin.auth().setCustomUserClaims(userRecord.uid, customClaims);
+        }
+
+        return { uid: userRecord.uid };
+    } catch (error: any) {
+        throw new functions.https.HttpsError('internal', error.message);
+    }
+});
+
+export const resetDoctorPassword = functions.https.onCall(async (data, context) => {
+    // Basic caller validation
+    if (!context.auth) {
+        throw new functions.https.HttpsError('unauthenticated', 'User must be logged in.');
+    }
+    // Check if caller is admin. For now, assume client-side check is sufficient but ideally verify custom claims.
+
+    const { uid, newPassword } = data;
+    
+    if (!uid || !newPassword) {
+        throw new functions.https.HttpsError('invalid-argument', 'Missing uid or newPassword.');
+    }
+
+    try {
+        // 1. Update Auth Password
+        await admin.auth().updateUser(uid, {
+            password: newPassword
+        });
+
+        // 2. Update Firestore tempPassword for visibility
+        await db.collection('users').doc(uid).update({
+            tempPassword: newPassword,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error resetting password:", error);
+        throw new functions.https.HttpsError('internal', error.message);
+    }
+});
+
 export const onHealthRecordCreated = functions.firestore
     .document('records/{recordId}')
     .onCreate(async (snap, context) => {

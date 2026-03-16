@@ -4,7 +4,7 @@ import { AuthProvider } from '@/context/AuthContext';
 // import LandingPage from '@/pages/public/LandingPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { ProviderLoginPage } from '@/pages/auth/ProviderLoginPage';
-import { ProviderRegisterPage } from '@/pages/auth/ProviderRegisterPage';
+import { AdminRegisterPage } from '@/pages/auth/AdminRegisterPage';
 import { RoleSelectionPage } from '@/pages/auth/RoleSelectionPage';
 import { IdentityStep } from '@/pages/onboarding/IdentityStep';
 import { HealthProfileStep } from '@/pages/onboarding/HealthProfileStep';
@@ -41,7 +41,15 @@ import { DoctorSupportPage } from '@/pages/doctor/DoctorSupportPage';
 import { EmergencyProfilePage } from '@/pages/citizen/EmergencyProfilePage';
 import { QrScanPage } from '@/pages/citizen/QrScanPage';
 import { PageLoader } from '@/components/common/PageLoader';
-import { Toaster } from 'react-hot-toast';
+import { Toaster } from 'sonner';
+
+// Hospital Admin Imports
+import { HospitalAdminLayout } from '@/components/layout/HospitalAdminLayout';
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
+import { DoctorManagementPage } from '@/pages/admin/DoctorManagementPage';
+import { PatientAccessPage } from '@/pages/admin/PatientAccessPage';
+import { AdminSettingsPage } from '@/pages/admin/AdminSettingsPage';
+import { DoctorDetailPage } from '@/pages/admin/DoctorDetailPage';
 
 // Lazy Load Landing Page for branded loading experience
 const LandingPage = React.lazy(() => import('@/pages/public/LandingPage'));
@@ -51,13 +59,13 @@ function App() {
     <Router>
       <AuthProvider>
         <Suspense fallback={<PageLoader />}>
-            <Toaster position="top-right" />
+            <Toaster richColors position="top-right" />
             <Routes>
 
             <Route path="/" element={<LandingPage />} />
             <Route path="/auth/role-selection" element={<RoleSelectionPage />} />
           <Route path="/auth/provider-login" element={<ProviderLoginPage />} />
-          <Route path="/auth/provider-register" element={<ProviderRegisterPage />} />
+          <Route path="/auth/admin-setup" element={<AdminRegisterPage />} />
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/auth/join" element={<LoginPage />} />
           
@@ -73,6 +81,15 @@ function App() {
              <Route path="/doctor/audit-log" element={<DoctorAuditLogPage />} />
              <Route path="/doctor/settings" element={<DoctorSettingsPage />} />
              <Route path="/doctor/support" element={<DoctorSupportPage />} />
+          </Route>
+
+          {/* Hospital Admin Routes */}
+          <Route element={<HospitalAdminLayout />}>
+             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+             <Route path="/admin/doctors" element={<DoctorManagementPage />} />
+             <Route path="/admin/doctors/:id" element={<DoctorDetailPage />} />
+             <Route path="/admin/access" element={<PatientAccessPage />} />
+             <Route path="/admin/settings" element={<AdminSettingsPage />} />
           </Route>
 
           {/* Onboarding Routes */}

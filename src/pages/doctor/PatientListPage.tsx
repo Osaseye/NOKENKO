@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Scanner } from '@yudiel/react-qr-scanner';
-import { searchPatient, requestPatientAccess, subscribeToRequestStatus, checkActiveAccess, getMyPatients } from '@/services/db/doctorService';
+import { searchPatient, checkActiveAccess, getMyPatients } from '@/services/db/doctorService';
 import { useAuth } from '@/context/AuthContext';
 import type { UserProfile } from '@/types/schema';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export const PatientListPage = () => {
     const navigate = useNavigate();
@@ -17,30 +17,11 @@ export const PatientListPage = () => {
     const [searchResults, setSearchResults] = useState<UserProfile | null>(null);
     const [searchError, setSearchError] = useState<string | null>(null);
     const [requestStatus, setRequestStatus] = useState<'none' | 'pending' | 'approved' | 'rejected'>('none');
-    const [currentRequestId, setCurrentRequestId] = useState<string | null>(null);
-    const [isRequesting, setIsRequesting] = useState(false);
+    
     const [searching, setSearching] = useState(false);
     
     const [myPatients, setMyPatients] = useState<UserProfile[]>([]);
     const [loadingPatients, setLoadingPatients] = useState(true);
-
-    // cleanup subscription
-    useEffect(() => {
-        let unsubscribe: (() => void) | undefined;
-        
-        if (currentRequestId) {
-            unsubscribe = subscribeToRequestStatus(currentRequestId, (status: any) => {
-                setRequestStatus(status);
-                if (status === 'approved' && searchResults?.uid) {
-                    // Slight delay to show success state before navigation
-                    setTimeout(() => {
-                        navigate(`/doctor/patients/${searchResults.uid}`);
-                    }, 1000);
-                }
-            });
-        }
-        return () => unsubscribe && unsubscribe();
-    }, [currentRequestId, navigate, searchResults]);
 
     useEffect(() => {
         const fetchPatients = async () => {
@@ -73,6 +54,14 @@ export const PatientListPage = () => {
             }
         }
     };
+
+    const handleMockScan = (value: string) => {
+        toast.info('Simulated Scan: ' + value);
+        setSearchTerm(value);
+        setActiveTab('id');
+        setIsScannerOpen(false);
+        searchWithTerm(value);
+    };
     
     // Abstracted search function to be reused
     const searchWithTerm = async (term: string) => {
@@ -80,7 +69,6 @@ export const PatientListPage = () => {
         setSearchError(null);
         setSearchResults(null);
         setRequestStatus('none');
-        setCurrentRequestId(null);
 
         try {
             const patient = await searchPatient(term);
@@ -108,46 +96,7 @@ export const PatientListPage = () => {
         searchWithTerm(searchTerm);
     };
 
-    const handleRequestAccess = async () => {
-        console.log("Button clicked!");
-        if (!searchResults) { console.error("No search results"); return; }
-        if (!currentUser) { console.error("No user"); return; }
-        
-        console.log("Starting request...");
-        setIsRequesting(true);
-        try {
-            console.log(`Requesting access from ${currentUser.uid} to ${searchResults.uid}`);
-            const result = await requestPatientAccess(currentUser.uid, currentUser.displayName || 'Dr. Unknown', searchResults.uid);
-            console.log("Result:", result);
-            
-            if (result.success && result.id) {
-                setCurrentRequestId(result.id);
-                setRequestStatus('pending');
-                toast.success("Request sent successfully");
-            } else if (!result.success && result.message === 'Request already pending' && result.id) {
-                 setCurrentRequestId(result.id);
-                 setRequestStatus('pending');
-                 toast.success("Request already pending");
-            } else {
-                toast.error("Could not request access");
-            }
-        } catch (error) {
-            console.error("Failed to request access", error);
-            toast.error("Failed to send request: " + (error as any).message);
-        } finally {
-            setIsRequesting(false);
-        }
-    };
 
-    const handleMockScan = (scannedValue: string) => {
-        setSearchTerm(scannedValue); // Fill the search box
-        setActiveTab('id'); // Switch to ID mode implies UID scan
-        setIsScannerOpen(false);
-        // Automatically trigger search for better UX
-        setTimeout(() => handleSearch(), 100); 
-        // Note: In handleSearch, we just read 'searchTerm' state, but state updates are async.
-        // A better way would be refactoring handleSearch to accept an arg, but this is a quick fix.
-    };
 
     return (
         <div className="flex-1 min-h-full flex flex-col items-center p-4 md:p-6 pb-24 md:pb-6">
@@ -320,23 +269,18 @@ export const PatientListPage = () => {
                                         <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Please ask patient to approve</span>
                                     </div>
                                 ) : (
-                                    <button 
-                                        onClick={handleRequestAccess}
-                                        disabled={isRequesting}
-                                        className="bg-primary text-white h-10 px-6 rounded-lg font-bold text-sm shadow-md shadow-blue-200 hover:bg-blue-700 transition-all flex items-center gap-2 disabled:bg-slate-300 disabled:shadow-none disabled:cursor-not-allowed"
-                                    >
-                                        {isRequesting ? (
-                                             <>
-                                                <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
-                                                SENDING...
-                                             </>
-                                        ) : (
-                                            <>
-                                                <span className="material-symbols-outlined text-sm">key</span>
-                                                REQUEST ACCESS
-                                            </>
-                                        )}
-                                    </button>
+                                    <div className="flex flex-col items-end gap-1">
+                                        <button 
+                                            disabled
+                                            className="bg-slate-100 text-slate-400 h-10 px-6 rounded-lg font-bold text-sm border border-slate-200 flex items-center gap-2 cursor-not-allowed"
+                                        >
+                                            <span className="material-symbols-outlined text-sm">lock</span>
+                                            ACCESS RESTRICTED
+                                        </button>
+                                        <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider text-right max-w-[200px]">
+                                            Contact Hospital Admin to request access
+                                        </span>
+                                    </div>
                                 )}
                             </div>
                             </div>
@@ -344,32 +288,45 @@ export const PatientListPage = () => {
                 )}
 
                 {/* My Patients Section */}
-                <div className="w-full mt-10">
-                    <div className="flex items-center justify-between mb-4 px-2">
-                        <h3 className="text-lg font-bold text-slate-900">
-                            My Patients
-                        </h3>
-                    </div>
+                <div className="w-full max-w-5xl mt-8">
+                    <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-primary">groups</span>
+                        My Patients
+                        <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full ml-auto md:ml-2 border border-slate-200">
+                            {myPatients.length} Total
+                        </span>
+                    </h2>
+
                     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse whitespace-nowrap">
-                                <thead className="bg-slate-50">
-                                    <tr>
-                                        <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Patient Name</th>
-                                    <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Patient ID</th>
-                                    <th className="px-6 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider">Status</th>
-                                    <th className="px-6 py-3 text-right text-slate-500 text-xs font-bold uppercase tracking-wider">Action</th>
+                        <table className="w-full text-left text-sm text-gray-500">
+                            <thead className="bg-slate-50 text-xs uppercase text-slate-400 font-bold border-b border-slate-100">
+                                <tr>
+                                    <th className="px-6 py-4">Patient Name</th>
+                                    <th className="px-6 py-4">ID</th>
+                                    <th className="px-6 py-4">Status</th>
+                                    <th className="px-6 py-4 text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {loadingPatients ? (
                                     <tr>
-                                        <td colSpan={4} className="px-6 py-8 text-center text-slate-500">Loading patients...</td>
+                                        <td colSpan={4} className="px-6 py-12 text-center">
+                                            <div className="flex flex-col items-center gap-2">
+                                                <span className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></span>
+                                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Loading Patients...</span>
+                                            </div>
+                                        </td>
                                     </tr>
                                 ) : myPatients.length === 0 ? (
                                     <tr>
-                                        <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                                            No patients found. Use the search to request access.
+                                        <td colSpan={4} className="px-6 py-12 text-center text-slate-500">
+                                            <div className="flex flex-col items-center gap-3">
+                                                <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center text-slate-300">
+                                                    <span className="material-symbols-outlined text-2xl">person_off</span>
+                                                </div>
+                                                <p>No patients assigned yet. Use the search to request access.</p>
+                                            </div>
                                         </td>
                                     </tr>
                                 ) : (

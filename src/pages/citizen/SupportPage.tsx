@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/services/firebase';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export const SupportPage = () => {
     const navigate = useNavigate();

@@ -3,6 +3,7 @@
 export const Role = {
   Citizen: 'Citizen',
   Doctor: 'Doctor',
+  HospitalAdmin: 'HospitalAdmin',
   System: 'System',
 } as const;
 

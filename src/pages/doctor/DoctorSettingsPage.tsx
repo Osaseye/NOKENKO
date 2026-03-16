@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/services/firebase';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export const DoctorSettingsPage = () => {
     const { currentUser: user, loading } = useAuth();

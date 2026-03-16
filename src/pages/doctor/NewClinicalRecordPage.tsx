@@ -6,7 +6,7 @@ import { regenerateTwinAnalysis } from '@/services/db/twinService';
 import { getUserProfile } from '@/services/db/userService';
 import { useAuth } from '@/context/AuthContext';
 import type { UserProfile } from '@/types/schema';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { differenceInYears } from 'date-fns';
 import { getSafeDate } from '@/utils/dateFormatter';
 

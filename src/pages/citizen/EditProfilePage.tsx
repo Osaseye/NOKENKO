@@ -6,7 +6,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage, auth } from '@/services/firebase';
 import { getUserProfile } from '@/services/db/userService';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export const EditProfilePage = () => {
     const navigate = useNavigate();

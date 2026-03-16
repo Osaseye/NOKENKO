@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { getUserNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '@/services/db/notificationService';
 import type { Notification } from '@/services/db/notificationService';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export const NotificationsPage = () => {
     const navigate = useNavigate();

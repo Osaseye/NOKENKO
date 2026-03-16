@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/services/firebase';
-import toast from 'react-hot-toast';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '@/services/firebase';
+import { toast } from 'sonner';
+import type { UserProfile } from '@/types/schema';
 
 export const ProviderLoginPage = () => {
   const navigate = useNavigate();
@@ -33,9 +35,24 @@ export const ProviderLoginPage = () => {
     setIsLoading(true);
 
     try {
-        await signInWithEmailAndPassword(auth, formData.email, formData.password);
-        toast.success("Welcome back, Doctor!");
-        navigate('/doctor/dashboard');
+        const userCredential = await signInWithEmailAndPassword(auth, formData.email, formData.password);
+        const user = userCredential.user;
+
+        // Check Role
+        const userDoc = await getDoc(doc(db, 'users', user.uid));
+        if (userDoc.exists()) {
+            const userData = userDoc.data() as UserProfile;
+            if (userData.role === 'hospital_admin') {
+                toast.success("Welcome, Administrator!");
+                navigate('/admin/dashboard');
+            } else if (userData.role === 'provider') {
+                toast.success("Welcome back, Doctor!");
+                navigate('/doctor/dashboard');
+            } else {
+                toast.error("Unauthorized access for this portal.");
+                await auth.signOut();
+            }
+        }
     } catch (err: any) {
         console.error("Login Error:", err);
         setError('Invalid credentials. Please try again.');
@@ -200,13 +217,10 @@ export const ProviderLoginPage = () => {
             </div>
           </div>
           
-          {/* Register Link */}
+          {/* Register Link - Removed for Hospital Admin Access Only */}
           <div className="text-center pt-2">
-            <p className="text-sm text-slate-600">
-              New practitioner? 
-              <Link to="/auth/provider-register" className="font-semibold text-primary hover:underline ml-1">
-                 Register here
-              </Link>
+            <p className="text-xs text-slate-500 italic">
+              Access restricted to authorized personnel. Contact your Hospital Administrator for account creation.
             </p>
           </div>
         </div>

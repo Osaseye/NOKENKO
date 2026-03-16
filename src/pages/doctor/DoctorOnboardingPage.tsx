@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/services/firebase';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export const DoctorOnboardingPage = () => {
     const navigate = useNavigate();

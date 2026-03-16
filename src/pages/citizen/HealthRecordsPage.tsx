@@ -5,7 +5,7 @@ import { useTwin } from '@/hooks/useTwin';
 import { uploadHealthRecord, getUserRecords, getDailyLogs } from '@/services/db/recordService';
 import { regenerateTwinAnalysis } from '@/services/db/twinService';
 import type { HealthRecord } from '@/types/schema';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 // --- Types ---
 interface ClinicalRecord {

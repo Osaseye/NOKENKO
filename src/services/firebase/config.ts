@@ -8,6 +8,7 @@ const rawConfig = {
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || '',
 };
 
 function looksLikePlaceholder(value: string) {
@@ -35,6 +36,7 @@ function validateConfig(cfg: Record<string, string>) {
     storageBucket: cfg.storageBucket || undefined,
     messagingSenderId: cfg.messagingSenderId || undefined,
     appId: cfg.appId || undefined,
+    measurementId: cfg.measurementId || undefined,
   };
 }
 

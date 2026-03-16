@@ -30,6 +30,13 @@ service cloud.firestore {
            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor'
          );
     }
+    
+    // Checking Admin Role
+    function isAdmin() {
+       return isAuthenticated() && 
+         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'hospital_admin';
+    }
 
     // --- Collection Rules ---
 
@@ -40,7 +47,8 @@ service cloud.firestore {
 
     // 1. Users Collection
     match /users/{userId} {
-      allow create: if isOwner(userId);
+      // Allow user to create/update their own profile
+      allow create: if isOwner(userId) || isAdmin();
       allow update: if isOwner(userId) || isAdmin();
       
       // SIMPLIFIED READ RULES FOR DEBUGGING
@@ -101,7 +109,7 @@ service cloud.firestore {
       allow create: if isAuthenticated(); // Any auth user can request (usually doctor)
       allow update: if isAuthenticated() && (
         resource.data.patientId == request.auth.uid || 
-        resource.data.doctorId == request.auth.uid
+        resource.data.requesterId == request.auth.uid
       );
     }
 

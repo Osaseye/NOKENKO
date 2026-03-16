@@ -3,10 +3,10 @@ import { useState, useEffect } from 'react';
 import { Skeleton } from '@/components/common/Skeleton';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/services/firebase';
-import { getDoctorStats, getMyPatients, searchPatient, requestPatientAccess } from '@/services/db/doctorService';
+import { getDoctorStats, getMyPatients, searchPatient, checkActiveAccess } from '@/services/db/doctorService';
 import { useAuth } from '@/context/AuthContext';
 import type { UserProfile } from '@/types/schema';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 
 export const DoctorDashboardPage = () => {
@@ -55,19 +55,16 @@ export const DoctorDashboardPage = () => {
             const patient = await searchPatient(manualCode);
             
             if (patient) {
-                toast.success(`Found patient: ${patient.displayName}`, { id: toastId });
-                
-                // 2. Request Access immediately
-                const result = await requestPatientAccess(user.uid, user.displayName || 'Doctor', patient.uid);
-                
-                if (result.success || result.message === 'Request already pending') {
-                     toast.success("Access request sent/pending. Redirecting...", { id: toastId });
-                     setTimeout(() => {
+                const hasAccess = await checkActiveAccess(user.uid, patient.uid);
+
+                if (hasAccess) {
+                    toast.success(`Found patient: ${patient.displayName}`, { id: toastId });
+                    setTimeout(() => {
                          setShowManualCodeModal(false);
-                         navigate('/doctor/patients'); // Go to list to see pending status
+                         navigate(`/doctor/patients/${patient.uid}`); 
                      }, 1500);
                 } else {
-                    toast.error("Could not request access: " + result.message, { id: toastId });
+                    toast.error("Access Restricted. Please contact an admin to request access.", { id: toastId });
                 }
             } else {
                 toast.error("No patient found with this ID/Code.", { id: toastId });
@@ -342,13 +339,13 @@ export const DoctorDashboardPage = () => {
                                 <span className="material-symbols-outlined text-2xl">keyboard</span>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <h3 className="text-lg font-bold text-slate-900">Enter Access Code</h3>
-                                <p className="text-slate-500 text-sm">Enter the Patient ID or Access Code provided by the patient to request access.</p>
+                                <h3 className="text-lg font-bold text-slate-900">Find Patient</h3>
+                                <p className="text-slate-500 text-sm">Enter the Patient ID to view records. Access must be granted by Hospital Admin.</p>
                             </div>
                             <form onSubmit={handleManualCodeSubmit} className="flex flex-col gap-4 mt-2">
                                 <input 
                                     className="w-full rounded-lg border border-slate-200 bg-slate-50 text-[#0e171b] h-12 px-4 focus:ring-2 focus:ring-primary focus:border-primary outline-none font-mono text-center tracking-widest uppercase"
-                                    placeholder="ENTER CODE" 
+                                    placeholder="ENTER PATIENT ID" 
                                     value={manualCode}
                                     onChange={(e) => setManualCode(e.target.value)}
                                     autoFocus
@@ -360,7 +357,7 @@ export const DoctorDashboardPage = () => {
                                         isVerifyingCode ? 'bg-slate-400' : 'bg-primary hover:bg-blue-800 shadow-lg shadow-blue-500/20'
                                     }`}
                                 >
-                                    {isVerifyingCode ? 'Verifying...' : 'Request Access'}
+                                    {isVerifyingCode ? 'Verifying...' : 'Find & View Patient'}
                                 </button>
                                 <button type="button" onClick={() => setShowManualCodeModal(false)} className="w-full py-2.5 rounded-lg text-slate-500 font-bold text-sm hover:bg-slate-50">Cancel</button>
                             </form>
