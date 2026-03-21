@@ -86,15 +86,7 @@ export const HeroSection = () => {
             </div>
             
             <div className="mt-10 flex flex-wrap items-center justify-center lg:justify-start gap-x-8 gap-y-4 text-gray-500 text-sm font-medium">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-secondary text-xl">verified_user</span> NDPR Compliant
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-secondary text-xl">lock</span> AES-256 Encrypted
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-secondary text-xl">offline_bolt</span> Offline Access
-              </div>
+              {/* Feature badges removed as requested */}
             </div>
           </motion.div>
 
@@ -104,66 +96,31 @@ export const HeroSection = () => {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="relative h-[550px] w-full items-center justify-center hidden lg:flex perspective-1000"
+            className="relative h-[600px] w-full items-center justify-center hidden lg:flex perspective-1000"
           >
             {/* Ambient Glow */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-blue-100/50 to-teal-50/50 rounded-[3rem] transform scale-90 blur-xl"></div>
+            <div className="absolute inset-0 bg-gradient-to-tr from-blue-100/30 to-teal-50/30 rounded-full transform scale-110 blur-3xl"></div>
             
-            {/* Glass Container */}
-            <div className="relative w-[340px] h-[500px] bg-white/80 backdrop-blur-lg border border-white/40 rounded-3xl overflow-hidden shadow-2xl flex flex-col items-center justify-center animate-float">
-              
-              {/* Grid Background */}
-              <div 
-                className="absolute inset-0 opacity-30"
-                style={{
-                  backgroundImage: 'linear-gradient(rgba(45,212,191,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.1) 1px, transparent 1px)',
-                  backgroundSize: '40px 40px'
-                }}
-              ></div>
-
-              {/* Header Stats */}
-              <div className="absolute top-5 left-5 right-5 flex justify-between items-start z-10">
-                 <div className="flex flex-col">
-                   <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Patient ID</span>
-                   <span className="font-mono text-sm font-bold text-gray-700">NOK-8821-X</span>
-                 </div>
-                 <div className="bg-green-50 text-green-700 px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1.5 border border-green-100">
-                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                   LIVE MONITOR
-                 </div>
-              </div>
-
-              {/* The New Anatomical Twin */}
-              <div className="relative z-10 mt-8">
-                 <DigitalTwin 
-                    height={380} 
-                    gender={twinGender}
-                    highlightedMuscles={[{ name: 'chest', value: 1 }]}
-                 />
-              </div>
-
-              {/* Bottom Metrics */}
-              <div className="absolute bottom-0 w-full bg-white/95 backdrop-blur border-t border-gray-100 p-4">
-                <div className="flex justify-between items-center">
-                  <div className="flex gap-4">
-                    <div>
-                      <span className="text-[10px] text-gray-400 block uppercase font-bold tracking-wider">Heart Rate</span>
-                      <span className="text-sm font-bold text-gray-800 flex items-center gap-0.5">
-                        72 <span className="text-[10px] font-normal text-gray-500">bpm</span>
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-gray-400 block uppercase font-bold tracking-wider">BP</span>
-                      <span className="text-sm font-bold text-gray-800 flex items-center gap-0.5">
-                        120/80
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-8 w-8 rounded-full border-2 border-secondary border-t-transparent animate-spin"></div>
-                </div>
-              </div>
-
+            {/* The New Anatomical Twin */}
+            <div className="relative z-10 w-full h-full flex items-center justify-center animate-float">
+                <DigitalTwin 
+                  height={500} 
+                  gender={twinGender}
+                  highlightedMuscles={[
+                      { name: 'chest', value: 0.8, color: '#22c55e' }, 
+                      { name: 'abs', value: 0.6, color: '#eab308' }, 
+                      { name: 'quadriceps', value: 0.7, color: '#3b82f6' }, 
+                      { name: 'head', value: 0.9, color: '#8b5cf6' }, 
+                      { name: 'upper-back', value: 0.5, color: '#f97316' },
+                      { name: 'calves', value: 0.4, color: '#ec4899' },
+                      { name: 'hands', value: 0.3, color: '#14b8a6' },
+                      { name: 'feet', value: 0.2, color: '#6366f1' }
+                  ]}
+                />
             </div>
+
+            {/* Floating Metrics removed */}
+
           </motion.div>
         </div>
       </div>

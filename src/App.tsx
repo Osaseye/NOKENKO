@@ -113,7 +113,7 @@ function App() {
             <Route path="/settings/profile" element={<EditProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/support" element={<SupportPage />} />
-            <Route path="/audit-logs" element={<AuditTrailPage />} />
+            <Route path="/audit" element={<AuditTrailPage />} />
           </Route>
 
           <Route path="/emergency-profile" element={<EmergencyProfilePage />} />

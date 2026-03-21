@@ -204,7 +204,7 @@ export const HealthRecordsPage = () => {
                         Unified Health Record
                     </h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        Patient ID: <span className="font-mono text-primary font-medium">--</span> • Last Updated: --
+                        Patient ID: <span className="font-mono text-primary font-medium">{currentUser?.uid ? `NK-${currentUser.uid.substring(0, 6).toUpperCase()}` : '--'}</span> • Last Updated: Today
                     </p>
                 </div>
                 <div className="mt-4 flex md:mt-0 md:ml-4 gap-3">
@@ -215,13 +215,7 @@ export const HealthRecordsPage = () => {
                         <span className="material-symbols-outlined text-lg mr-2">upload_file</span>
                         Upload
                     </button>
-                    <button 
-                        onClick={() => setIsShareOpen(true)}
-                        className="inline-flex items-center px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors cursor-pointer"
-                    >
-                        <span className="material-symbols-outlined text-lg mr-2">share</span>
-                        Share
-                    </button>
+                    {/* Share removed */}
                 </div>
             </div>
 

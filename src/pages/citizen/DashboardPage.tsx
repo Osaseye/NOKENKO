@@ -225,63 +225,24 @@ export const DashboardPage = () => {
           </div>
         </div>
 
-        {/* Last Visit Card */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col">
-          <div className="flex justify-between items-start mb-6">
-            <h3 className="font-bold text-lg text-slate-900">Last Visit</h3>
-            <a href="/records" className="text-xs font-bold text-primary hover:underline uppercase tracking-wide cursor-pointer">View All</a>
-          </div>
-          
-          {visitLoading ? (
-               <div className="flex-1 flex items-center justify-center py-8">
-                   <span className="w-6 h-6 border-2 border-primary/20 border-t-primary rounded-full animate-spin"></span>
-               </div>
-          ) : lastVisit ? (
-              <div className="flex-1 flex flex-col">
-                <div className="flex items-center space-x-3 mb-6 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  <div className="h-10 w-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400 overflow-hidden">
-                    {lastVisit.doctor.photoURL ? (
-                        <img src={lastVisit.doctor.photoURL} alt="Doctor" className="w-full h-full object-cover" />
-                    ) : (
-                        <span className="material-symbols-outlined">person</span>
-                    )}
-                  </div>
-                  <div>
-                    <p className="font-bold text-sm text-slate-900">Dr. {lastVisit.doctor.displayName?.replace('Dr. ', '') || 'Unknown'}</p>
-                    <p className="text-xs text-slate-500">{lastVisit.doctor.professionalInfo?.specialty || 'General Practitioner'}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3 mb-6">
-                  <div className="flex justify-between text-sm border-b border-slate-50 pb-2">
-                    <span className="text-slate-500">Date</span>
-                    <span className="font-medium text-slate-700">
-                        {lastVisit.record.date?.toDate ? format(lastVisit.record.date.toDate(), 'MMM d, yyyy') : 'Unknown'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm border-b border-slate-50 pb-2">
-                    <span className="text-slate-500">Reason</span>
-                    <span className="font-medium text-slate-700 truncate max-w-[150px]">{lastVisit.record.title}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Type</span>
-                    <span className="font-bold text-primary bg-blue-50 px-2 py-0.5 rounded text-xs capitalize">{lastVisit.record.type.replace('_', ' ')}</span>
-                  </div>
-                </div>
-                
-                {lastVisit.record.fileUrl && (
-                    <a href={lastVisit.record.fileUrl} target="_blank" rel="noreferrer" className="w-full py-2.5 border border-slate-200 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors flex items-center justify-center gap-2">
-                        <span className="material-symbols-outlined text-[18px]">download</span>
-                        View Document
-                    </a>
-                )}
+        {/* Upload Vitals Card */}
+        <div 
+          onClick={() => window.location.href = '/vitals'} // Assuming router handles this, better to use navigate but href works for quick fix or use Link if I import it. 
+          className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-center items-center cursor-pointer hover:shadow-md hover:border-primary/50 transition-all group relative overflow-hidden"
+        >
+           <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+           <div className="relative z-10 flex flex-col items-center text-center">
+              <div className="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center text-primary mb-4 group-hover:scale-110 transition-transform">
+                  <span className="material-symbols-outlined text-3xl">monitor_heart</span>
               </div>
-          ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 py-8">
-                   <span className="material-symbols-outlined text-4xl mb-2">event_busy</span>
-                   <p className="text-sm font-medium">No recent visits</p>
-              </div>
-          )}
+              <h3 className="font-bold text-lg text-slate-900 mb-2">Upload Vitals</h3>
+              <p className="text-slate-500 text-sm max-w-[200px]">
+                  Record your daily metrics to keep your Digital Twin accurate.
+              </p>
+              <button className="mt-6 text-primary font-bold text-sm flex items-center gap-2 group-hover:translate-x-1 transition-transform">
+                  Start Upload <span className="material-symbols-outlined text-lg">arrow_forward</span>
+              </button>
+           </div>
         </div>
       </div>
 

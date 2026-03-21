@@ -9,7 +9,7 @@ type Slug = 'abs' | 'adductors' | 'ankles' | 'biceps' | 'calves' | 'chest' | 'de
 
 interface DigitalTwinProps {
     type?: 'anterior' | 'posterior';
-    highlightedMuscles?: Array<{ name: string; value?: number; reason?: string }>;
+    highlightedMuscles?: Array<{ name: string; value?: number; reason?: string; color?: string }>;
     onClick?: (muscle: string) => void;
     height?: number;
     gender?: 'male' | 'female';
@@ -62,7 +62,7 @@ export const DigitalTwin: React.FC<DigitalTwinProps> = ({
             else if (lowerName === 'heart') targets = ['chest'];
             
             targets.forEach(slug => {
-                results.push({ slug: slug, intensity: m.value || 1, reason: m.reason });
+                results.push({ slug: slug, intensity: m.value || 1, reason: m.reason, fill: m.color });
             });
         });
         // Deduplicate logic for annotations could be here, but we'll handle it in rendering
@@ -79,7 +79,7 @@ export const DigitalTwin: React.FC<DigitalTwinProps> = ({
              {/* Body Component */}
              <div className="relative z-10 transition-all duration-300">
                  <Body 
-                    data={data.map(d => ({ slug: d.slug, intensity: d.intensity }))}
+                    data={data.map(d => ({ slug: d.slug, intensity: d.intensity, fill: d.fill }))}
                     scale={calculatedScale} 
                     side={type === 'anterior' ? 'front' : 'back'}
                     gender={gender}

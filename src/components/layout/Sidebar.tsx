@@ -10,12 +10,9 @@ export const Sidebar = () => {
 
     const navItems = [
         { icon: 'dashboard', label: 'Dashboard', path: '/dashboard' },
-        { icon: 'monitor_heart', label: 'Upload Vitals', path: '/vitals' },
         { icon: 'folder_shared', label: 'Health Records', path: '/records' },
         { icon: 'accessibility_new', label: 'Digital Twin', path: '/twin' },
-        { icon: 'notifications', label: 'Notifications', path: '/notifications' },
-        { icon: 'settings', label: 'Settings', path: '/settings' },
-        { icon: 'help', label: 'Help & Support', path: '/support' }
+        { icon: 'security', label: 'Audit Log', path: '/audit' } 
     ];
 
     return (

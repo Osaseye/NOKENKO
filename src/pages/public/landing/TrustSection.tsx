@@ -50,14 +50,6 @@ export const TrustSection = () => {
                 <div className="absolute inset-0 bg-secondary/20 rounded-full animate-pulse blur-3xl"></div>
                 <div className="relative z-10 flex flex-col items-center justify-center h-full">
                   <span className="material-symbols-outlined text-[12rem] text-white drop-shadow-[0_0_15px_rgba(45,212,191,0.5)]">shield_lock</span>
-                  
-                  <div className="absolute top-10 -right-4 bg-white text-primary px-4 py-2 rounded-lg shadow-xl font-bold text-xs flex items-center gap-2 animate-bounce" style={{ animationDuration: '3s' }}>
-                    <span className="material-symbols-outlined text-base">verified</span> NDPR Certified
-                  </div>
-                  
-                  <div className="absolute bottom-10 -left-4 bg-white text-primary px-4 py-2 rounded-lg shadow-xl font-bold text-xs flex items-center gap-2 animate-bounce" style={{ animationDuration: '4s' }}>
-                    <span className="material-symbols-outlined text-base">lock</span> HIPAA Ready
-                  </div>
                 </div>
               </div>
             </div>

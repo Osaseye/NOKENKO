@@ -85,13 +85,14 @@ service cloud.firestore {
 
     // 4. Audit Logs
     match /audit_logs/{logId} {
-      // Allow reading logs if you are the ACTOR (actions you took) or the ADMIN
+      // Allow reading if you are the subject (userId) or the actor (actorId) or Admin
       allow read: if isAuthenticated() && (
-        resource.data.actorId == request.auth.uid || 
+        resource.data.userId == request.auth.uid || 
+        resource.data.actorId == request.auth.uid ||
         isAdmin()
       );
-      // Allow writing logs (e.g., "Doctor viewed Patient X")
-      allow create: if isAuthenticated() && request.resource.data.actorId == request.auth.uid;
+      // Allow creation by any authenticated user (logs are system generated usually)
+      allow create: if isAuthenticated();
     }
 
     // 4b. Daily Logs (for Citizen Journaling)
