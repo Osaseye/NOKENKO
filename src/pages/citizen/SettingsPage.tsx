@@ -10,8 +10,8 @@ import { db } from '@/services/firebase';
 
 interface AccessRequest {
     id: string;
-    doctorId: string;
-    doctorName: string;
+    requesterId: string;
+    requesterName: string;
     patientId: string;
     status: 'pending' | 'approved' | 'rejected';
     createdAt: any;
@@ -241,10 +241,10 @@ export const SettingsPage = () => {
                                  <div key={req.id} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                                      <div className="flex items-center gap-4 w-full sm:w-auto">
                                          <div className="size-12 rounded-full bg-blue-100 flex items-center justify-center text-primary font-bold">
-                                             {req.doctorName ? req.doctorName[0] : 'D'}
-                                         </div>
-                                         <div>
-                                             <h4 className="font-bold text-slate-900">{req.doctorName}</h4>
+                                               {req.requesterName ? req.requesterName[0] : 'H'}
+                                           </div>
+                                           <div>
+                                               <h4 className="font-bold text-slate-900">{req.requesterName}</h4>
                                              <p className="text-xs text-slate-500 font-medium">Status: 
                                                 <span className={`ml-1 capitalize ${
                                                     req.status === 'approved' ? 'text-green-600' : 

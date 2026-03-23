@@ -151,11 +151,15 @@ export interface HealthRecord {
 
 // 4. Audit Logs Collection: /audit/{logId}
 export interface AuditLog {
-    id: string;
-    actorId: string; // Who did it
-    targetId: string; // What was affected (twinId, recordId)
-    action: 'view' | 'create' | 'update' | 'delete' | 'share';
-    timestamp: Timestamp;
-    details: string;
-    ipAddress?: string;
+  id: string;
+  actorId: string;        // who performed the action
+  userId: string;         // who the action affected (the patient)
+  actorRole: UserRole;
+  action: string;
+  details: string;
+  resourceType: string;
+  resourceId?: string;
+  timestamp: Timestamp;
+  ipAddress?: string;
+  status: 'success' | 'failure' | 'warning';
 }

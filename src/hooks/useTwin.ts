@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import type { DigitalTwin } from '@/types/schema';
 import { getTwinByUserId } from '@/services/db/twinService';
 import { useAuth } from '@/context/AuthContext';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { db } from '@/services/firebase';
 
 export const useTwin = (targetUserId?: string) => {
   const { currentUser } = useAuth();
@@ -22,20 +24,26 @@ export const useTwin = (targetUserId?: string) => {
       return;
     }
 
-    const fetchTwin = async () => {
-      try {
-        setLoading(true);
-        const data = await getTwinByUserId(userIdToFetch);
-        setTwin(data);
-        setError(null);
-      } catch (err: any) {
-        setError(err.message || 'Failed to fetch twin data');
-      } finally {
-        setLoading(false);
+    setLoading(true);
+    const q = query(
+      collection(db, 'twins'),
+      where('userId', '==', userIdToFetch)
+    );
+    
+    const unsubscribe = onSnapshot(q, (snap) => {
+      if (!snap.empty) {
+        setTwin(snap.docs[0].data() as DigitalTwin);
+      } else {
+        setTwin(null);
       }
-    };
-
-    fetchTwin();
+      setError(null);
+      setLoading(false);
+    }, (err) => {
+      setError(err.message || 'Failed to fetch twin data');
+      setLoading(false);
+    });
+    
+    return () => unsubscribe();
   }, [userIdToFetch]);
 
   const refreshTwin = async () => {

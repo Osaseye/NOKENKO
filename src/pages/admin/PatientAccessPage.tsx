@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { getHospitalRequests, delegatePatientAccess } from '@/services/db/doctorService';
-import type { AccessRequest } from '@/services/db/doctorService';
+import { getHospitalRequests, delegatePatientAccess, type AccessRequest } from '@/services/db/doctorService';
 import { getHospitalDoctors } from '@/services/api/adminService';
 import { searchPatient, requestPatientAccess } from '@/services/db/doctorService';
 import type { UserProfile } from '@/types/schema';
@@ -87,7 +86,7 @@ export const PatientAccessPage = () => {
             ]);
 
             // Hydrate requests with patient data
-            const hydratedRequests = await Promise.all(reqs.map(async (req) => {
+            const hydratedRequests = await Promise.all((reqs.requests || []).map(async (req: AccessRequest) => {
                 try {
                     const snap = await getDoc(doc(db, 'users', req.patientId));
                     return { ...req, patient: snap.exists() ? snap.data() as UserProfile : undefined };
@@ -97,7 +96,7 @@ export const PatientAccessPage = () => {
             }));
 
             setRequests(hydratedRequests);
-            setDoctors(docs);
+            setDoctors(docs.doctors || []);
         } catch (error) {
             console.error(error);
             toast.error("Failed to load access data");

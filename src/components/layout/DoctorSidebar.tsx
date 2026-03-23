@@ -99,7 +99,7 @@ export const DoctorSidebar = () => {
                     {!isCollapsed && (
                         <div className="min-w-0 overflow-hidden flex-1">
                             <p className="text-sm font-bold text-slate-900 truncate font-display">{currentUser?.displayName || 'Doctor'}</p>
-                            <p className="text-xs text-slate-500 truncate font-mono">{currentUser?.nokenkoId || 'ID Pending'}</p>
+                            <p className="text-xs text-slate-500 truncate font-mono">{currentUser?.nokenkoId || currentUser?.providerId || currentUser?.uid?.substring(0, 8).toUpperCase() || 'ID Pending'}</p>
                         </div>
                     )}
                      {!isCollapsed && (

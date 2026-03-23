@@ -51,15 +51,7 @@ service cloud.firestore {
       allow create: if isOwner(userId) || isAdmin();
       allow update: if isOwner(userId) || isAdmin();
       
-      // SIMPLIFIED READ RULES FOR DEBUGGING
-      // 1. Owner can always read self
-      // 2. Admin can read all
-      // 3. ANY authenticated user can read ANY user profile
-      //    (This unblocks the search immediately. We can restrict fields later if needed)
-      allow read: if isAuthenticated();
-      
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
+      allow read: if isOwner(userId) || isProvider() || isAdmin();
       
       // Allow searching by nokenkoId for everyone (simpler public profile lookup)
       // This is safe because nokenkoId is a public identifier
@@ -117,8 +109,8 @@ service cloud.firestore {
     // 6. QR Sessions (Real-time scanning)
     match /qr_sessions/{sessionId} {
       allow create: if isAuthenticated();
-      // Allow reading so Doctors can search for the 5-digit manualCode
-      allow read: if isAuthenticated();
+      // Only patient themselves or provider can read
+      allow read: if isAuthenticated() && (resource.data.patientId == request.auth.uid || isProvider());
       // Allow update for status changes (e.g. 'scanned')
       allow update: if isAuthenticated(); 
     }

@@ -1,6 +1,10 @@
 import React, { Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
+import { TwinProvider } from '@/context/TwinContext';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { ProtectedRoute } from '@/components/common/ProtectedRoute';
+import { NotFoundPage } from '@/pages/public/NotFoundPage';
 // import LandingPage from '@/pages/public/LandingPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { ProviderLoginPage } from '@/pages/auth/ProviderLoginPage';
@@ -60,6 +64,7 @@ function App() {
       <AuthProvider>
         <Suspense fallback={<PageLoader />}>
             <Toaster richColors position="top-right" />
+            <ErrorBoundary>
             <Routes>
 
             <Route path="/" element={<LandingPage />} />
@@ -70,55 +75,69 @@ function App() {
           <Route path="/auth/join" element={<LoginPage />} />
           
           {/* Doctor Routes */}
-          <Route path="/doctor/onboarding" element={<DoctorOnboardingPage />} />
-          <Route element={<DoctorLayout />}>
-             <Route path="/doctor/dashboard" element={<DoctorDashboardPage />} />
-             <Route path="/doctor/patients" element={<PatientListPage />} />
-             <Route path="/doctor/patients/:id" element={<PatientDetailPage />} />
-             <Route path="/doctor/patients/:id/new-record" element={<NewClinicalRecordPage />} />
-             <Route path="/doctor/patients/:id/record-success" element={<RecordSuccessPage />} />
-             <Route path="/doctor/patients/:id/history/:recordId" element={<RecordDetailPage />} />
-             <Route path="/doctor/audit-log" element={<DoctorAuditLogPage />} />
-             <Route path="/doctor/settings" element={<DoctorSettingsPage />} />
-             <Route path="/doctor/support" element={<DoctorSupportPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['provider']} />}>
+            <Route path="/doctor/onboarding" element={<DoctorOnboardingPage />} />
+            <Route element={<DoctorLayout />}>
+              <Route path="/doctor/dashboard" element={<DoctorDashboardPage />} />
+              <Route path="/doctor/patients" element={<PatientListPage />} />
+              <Route path="/doctor/patients/:id" element={<PatientDetailPage />} />
+              <Route path="/doctor/patients/:id/new-record" element={<NewClinicalRecordPage />} />
+              <Route path="/doctor/patients/:id/record-success" element={<RecordSuccessPage />} />
+              <Route path="/doctor/patients/:id/history/:recordId" element={<RecordDetailPage />} />
+              <Route path="/doctor/audit-log" element={<DoctorAuditLogPage />} />
+              <Route path="/doctor/settings" element={<DoctorSettingsPage />} />
+              <Route path="/doctor/support" element={<DoctorSupportPage />} />
+            </Route>
           </Route>
 
           {/* Hospital Admin Routes */}
-          <Route element={<HospitalAdminLayout />}>
-             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-             <Route path="/admin/doctors" element={<DoctorManagementPage />} />
-             <Route path="/admin/doctors/:id" element={<DoctorDetailPage />} />
-             <Route path="/admin/access" element={<PatientAccessPage />} />
-             <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'admin']} />}>
+            <Route element={<HospitalAdminLayout />}>
+              <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+              <Route path="/admin/doctors" element={<DoctorManagementPage />} />
+              <Route path="/admin/doctors/:id" element={<DoctorDetailPage />} />
+              <Route path="/admin/access" element={<PatientAccessPage />} />
+              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            </Route>
           </Route>
 
           {/* Onboarding Routes */}
-          <Route path="/onboarding/identity" element={<IdentityStep />} />
-          <Route path="/onboarding/health-profile" element={<HealthProfileStep />} />
-          <Route path="/onboarding/vitals" element={<VitalsStep />} />
-          <Route path="/onboarding/consent" element={<ConsentStep />} />
-          <Route path="/onboarding/success" element={<OnboardingSuccess />} />
-
-          {/* Citizen Dashboard Routes */}
-          <Route element={<><DashboardLayout /><DraggableAiIcon /></>}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/twin" element={<DigitalTwinPage />} />
-            <Route path="/twin/history" element={<TwinHistoryPage />} />
-            <Route path="/twin/compare" element={<TwinComparisonPage />} />
-            <Route path="/records" element={<HealthRecordsPage />} />
-            <Route path="/records/new-log" element={<DailyLogPage />} />
-            <Route path="/vitals" element={<VitalsUploadPage />} />
-            <Route path="/ai-assistant" element={<AiAssistantPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/settings/profile" element={<EditProfilePage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/support" element={<SupportPage />} />
-            <Route path="/audit" element={<AuditTrailPage />} />
+          <Route element={<ProtectedRoute />}>
+             <Route path="/onboarding/identity" element={<IdentityStep />} />
+             <Route path="/onboarding/health-profile" element={<HealthProfileStep />} />
+             <Route path="/onboarding/vitals" element={<VitalsStep />} />
+             <Route path="/onboarding/consent" element={<ConsentStep />} />
+             <Route path="/onboarding/success" element={<OnboardingSuccess />} />
           </Route>
 
-          <Route path="/emergency-profile" element={<EmergencyProfilePage />} />
-          <Route path="/twin/share" element={<QrScanPage />} />
+          {/* Citizen Dashboard Routes */}
+          <Route element={<ProtectedRoute />}>
+             <Route element={<TwinProvider><DashboardLayout /><DraggableAiIcon /></TwinProvider>}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/twin" element={<DigitalTwinPage />} />
+                <Route path="/twin/history" element={<TwinHistoryPage />} />
+                <Route path="/twin/compare" element={<TwinComparisonPage />} />
+                <Route path="/records" element={<HealthRecordsPage />} />
+                <Route path="/records/new-log" element={<DailyLogPage />} />
+                <Route path="/vitals" element={<VitalsUploadPage />} />
+                <Route path="/ai-assistant" element={<AiAssistantPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings/profile" element={<EditProfilePage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/support" element={<SupportPage />} />
+                <Route path="/audit" element={<AuditTrailPage />} />
+             </Route>
+
+             <Route path="/emergency-profile" element={<EmergencyProfilePage />} />
+             <Route path="/twin/share" element={<QrScanPage />} />
+          </Route>
+
+          {/* Catch all limits */}
+          <Route path="/twin-history" element={<Navigate to="/twin/history" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
+
           </Routes>
+          </ErrorBoundary>
         </Suspense>
       </AuthProvider>
     </Router>

@@ -1,8 +1,19 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import type { UserProfile } from '../../types';
+import { getUserProfile } from '../../services/db/userService';
 
 export const EmergencyProfilePage = () => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    if (currentUser?.uid) getUserProfile(currentUser.uid).then(setProfile);
+  }, [currentUser]);
+
+  if (!profile) return <div className="p-8 text-center text-slate-500">Loading emergency profile...</div>;
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col bg-slate-50 font-display text-slate-900 antialiased overflow-x-hidden">
@@ -21,7 +32,7 @@ export const EmergencyProfilePage = () => {
           <div className="hidden md:flex items-center gap-2">
             <span className="text-xs font-medium text-slate-500">Last Synced: Today, 08:42 AM</span>
           </div>
-          <div className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-8 border border-slate-200" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuCIQZZJPK8fwByIIQmF5Oo9L1Ch6C2eg2Pn5X8E3zNgYcGrj7NwCtleNtPt-987-pNlVEx90wEuj65ATSUgaJITiSYMjgXKMRReY59k-P1DpiQqQHtO8lRLOARkj4dZ-zPE8fp6Qu9WVNGKDWyU11Ipi8_5S4bz7acbGBG4b-gAfOUFDvS6W6j_QjgpoLbUIDSmNxlwLFjuw8cUG4oHGWejVWCmnaQlZ0hB9jL4Je5tGKKKQA88zmRXTN-kTM76XJBhfu9W-hhd0Y48")' }}></div>
+          <div className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-8 border border-slate-200" style={{ backgroundImage: `url(${profile.photoURL || '/avatar-placeholder.png'})` }}></div>
         </div>
       </header>
       
@@ -53,16 +64,16 @@ export const EmergencyProfilePage = () => {
               <div className="flex p-5 @container">
                 <div className="flex w-full flex-col gap-6 md:flex-row md:justify-between items-start md:items-center">
                   <div className="flex gap-4 items-center">
-                    <div className="bg-center bg-no-repeat aspect-[3/4] bg-cover rounded-lg min-h-24 w-24 shadow-sm border border-slate-100" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDcbofhLyGzORBrfSuEnr-ccikn8oSXqU81X2IjrrfBtQsFdL7-HF7h_NHUGpzicsbixqP9GSNGkblvusUeQw7gJAPWM_Zi8R4cDzNjAOwoHy4DtvDvK59_MCX0IpMeHV3ZulzfYUrbTeWeb0FXz-DzPtD3pg-vDWkx6EVX_MHtJJ6_PHSZgTUz5yH3iL8XW9PmO7c3H3CSSt1F-s69lyuRc2EjXu-rkPRdIH3XaV46Z1EuHq9EYPIz2NfKUodarK_nlw_evM1P4gVc")' }}></div>
+                    <div className="bg-center bg-no-repeat aspect-[3/4] bg-cover rounded-lg min-h-24 w-24 shadow-sm border border-slate-100" style={{ backgroundImage: `url(${profile.photoURL || '/avatar-placeholder.png'})` }}></div>
                     <div className="flex flex-col gap-1">
-                      <h2 className="text-slate-900 text-xl font-bold leading-tight">Amara Okafor</h2>
+                      <h2 className="text-slate-900 text-xl font-bold leading-tight">{profile.displayName}</h2>
                       <div className="flex flex-wrap gap-2 mt-1 text-xs font-medium">
-                        <span className="px-2 py-0.5 bg-slate-100 rounded text-slate-600 border border-slate-200">DOB: 12/05/1985 (39y)</span>
-                        <span className="px-2 py-0.5 bg-slate-100 rounded text-slate-600 border border-slate-200">Female</span>
+                        <span className="px-2 py-0.5 bg-slate-100 rounded text-slate-600 border border-slate-200">DOB: {profile.dateOfBirth || '--'}</span>
+                        <span className="px-2 py-0.5 bg-slate-100 rounded text-slate-600 border border-slate-200">--</span>
                       </div>
                       <div className="mt-2 text-red-800 text-xs font-normal leading-normal space-y-0.5">
-                        <p className="flex items-center gap-2"><span className="material-symbols-outlined text-xs">id_card</span> HMO ID: <span className="font-bold">NG-12345-AX</span></p>
-                        <p className="flex items-center gap-2"><span className="material-symbols-outlined text-xs">local_hospital</span> Provider: Lagos Teaching Hospital</p>
+                        <p className="flex items-center gap-2"><span className="material-symbols-outlined text-xs">id_card</span> Health ID: <span className="font-bold">{profile.nokenkoId || '--'}</span></p>
+                        <p className="flex items-center gap-2"><span className="material-symbols-outlined text-xs">local_hospital</span> Blood Type: {profile.bloodType || '--'}</p>
                       </div>
                     </div>
                   </div>
@@ -80,12 +91,12 @@ export const EmergencyProfilePage = () => {
               <div className="flex flex-col gap-1 rounded-lg p-4 bg-white shadow-sm border-l-4 border-red-600 relative overflow-hidden group">
                 <span className="absolute top-2 right-2 material-symbols-outlined text-red-100 group-hover:text-red-200 transition-colors text-4xl">bloodtype</span>
                 <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Blood Type</p>
-                <p className="text-slate-900 tracking-tighter text-3xl font-black leading-tight">O+</p>
+                <p className="text-slate-900 tracking-tighter text-3xl font-black leading-tight">{profile.bloodType || '--'}</p>
               </div>
               <div className="flex flex-col gap-1 rounded-lg p-4 bg-white shadow-sm border-l-4 border-red-600 relative overflow-hidden group">
                 <span className="absolute top-2 right-2 material-symbols-outlined text-red-100 group-hover:text-red-200 transition-colors text-4xl">biotech</span>
                 <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Genotype</p>
-                <p className="text-slate-900 tracking-tighter text-3xl font-black leading-tight">AA</p>
+                <p className="text-slate-900 tracking-tighter text-3xl font-black leading-tight">{profile.genotype || '--'}</p>
               </div>
               <div className="flex flex-col gap-1 rounded-lg p-4 bg-white shadow-sm border-l-4 border-slate-300 relative overflow-hidden group">
                 <span className="absolute top-2 right-2 material-symbols-outlined text-slate-100 group-hover:text-slate-200 transition-colors text-4xl">favorite</span>

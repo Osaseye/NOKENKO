@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '@/services/firebase';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import { db, auth } from '@/services/firebase';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { toast } from 'sonner';
 
 export const DoctorSettingsPage = () => {
     const { currentUser: user, loading } = useAuth();
     const [isSaving, setIsSaving] = useState(false);
+    
+    // Password Form State
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
     
     // Form State
     const [formData, setFormData] = useState({
@@ -24,6 +29,16 @@ export const DoctorSettingsPage = () => {
     useEffect(() => {
         if (user) {
             const names = (user.displayName || '').split(' ');
+            
+            let facilityNameLocal = '';
+            let facilityAddressLocal = '';
+            if (typeof user.facility === 'string') {
+                facilityNameLocal = user.facility;
+            } else if (typeof user.facility === 'object' && user.facility !== null) {
+                facilityNameLocal = user.facility.name || '';
+                facilityAddressLocal = user.facility.address || '';
+            }
+
             setFormData({
                 firstName: names[0] || '',
                 lastName: names.slice(1).join(' ') || '',
@@ -31,9 +46,31 @@ export const DoctorSettingsPage = () => {
                 specialty: user.professionalInfo?.specialty || 'General Practice',
                 bio: user.professionalInfo?.bio || '',
                 phone: user.phoneNumber || '',
-                facilityName: user.facility?.name || '',
-                facilityAddress: user.facility?.address || ''
+                facilityName: facilityNameLocal,
+                facilityAddress: facilityAddressLocal
             });
+
+            // Fetch admin facility mapping if doctor lacks localized facility
+            if (!facilityNameLocal && user.hospitalId) {
+                getDoc(doc(db, 'users', user.hospitalId)).then(snap => {
+                    if (snap.exists()) {
+                        const adminData = snap.data();
+                        let fName = '';
+                        let fAddress = '';
+                        if (typeof adminData.facility === 'string') {
+                            fName = adminData.facility;
+                        } else if (typeof adminData.facility === 'object' && adminData.facility !== null) {
+                            fName = adminData.facility.name || '';
+                            fAddress = adminData.facility.address || '';
+                        }
+                        setFormData(prev => ({
+                            ...prev,
+                            facilityName: prev.facilityName || fName,
+                            facilityAddress: prev.facilityAddress || fAddress
+                        }));
+                    }
+                }).catch(console.error);
+            }
         }
     }, [user]);
 
@@ -53,8 +90,6 @@ export const DoctorSettingsPage = () => {
                 'professionalInfo.specialty': formData.specialty,
                 'professionalInfo.bio': formData.bio,
                 phoneNumber: formData.phone,
-                'facility.name': formData.facilityName,
-                'facility.address': formData.facilityAddress,
                 updatedAt: new Date()
             });
             toast.success("Profile updated successfully!");
@@ -63,6 +98,33 @@ export const DoctorSettingsPage = () => {
             toast.error("Failed to update profile.");
         } finally {
             setIsSaving(false);
+        }
+    };
+
+    const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+
+    const handleChangePassword = async () => {
+        if (!auth.currentUser || !currentPassword || !newPassword) {
+            toast.error('Please enter both current and new passwords.');
+            return;
+        }
+        if (newPassword.length < 6) {
+            toast.error('New password must be at least 6 characters.');
+            return;
+        }
+        setIsUpdatingPassword(true);
+        try {
+            const credential = EmailAuthProvider.credential(auth.currentUser.email!, currentPassword);
+            await reauthenticateWithCredential(auth.currentUser, credential);
+            await updatePassword(auth.currentUser, newPassword);
+            toast.success('Password updated successfully');
+            setCurrentPassword('');
+            setNewPassword('');
+        } catch (err: any) {
+            console.error("Error updating password:", err);
+            toast.error(err.message || 'Failed to update password');
+        } finally {
+            setIsUpdatingPassword(false);
         }
     };
 
@@ -98,7 +160,7 @@ export const DoctorSettingsPage = () => {
                             <p className="text-[#4e7f97] text-lg">Manage your professional identity and public information</p>
                             <div className="mt-2 flex items-center gap-2">
                                 <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#4e7f97] text-xs font-bold uppercase tracking-wider">
-                                    ID: {user?.nokenkoId || 'PENDING'}
+                                    ID: {user?.nokenkoId || user?.providerId || user?.uid?.substring(0, 8).toUpperCase() || 'PENDING'}
                                 </span>
                             </div>
                         </div>
@@ -193,28 +255,18 @@ export const DoctorSettingsPage = () => {
                     
                     <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
                         <div className="grid grid-cols-1 gap-6 p-4">
-                             <label className="flex flex-col gap-2">
+                             <div className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Primary Facility Name</p>
-                                <input 
-                                    name="facilityName"
-                                    value={formData.facilityName}
-                                    onChange={handleChange}
-                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                                    type="text" 
-                                    placeholder="e.g. Lagos University Teaching Hospital"
-                                />
-                            </label>
-                            <label className="flex flex-col gap-2">
+                                <div className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-slate-500 font-medium">
+                                    {formData.facilityName || 'Not Assigned'}
+                                </div>
+                            </div>
+                            <div className="flex flex-col gap-2">
                                 <p className="text-[#0e171b] text-sm font-semibold">Address / Location</p>
-                                <input 
-                                    name="facilityAddress"
-                                    value={formData.facilityAddress}
-                                    onChange={handleChange}
-                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[#0e171b] focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                                    type="text" 
-                                    placeholder="e.g. 123 Health Ave, Lagos"
-                                />
-                            </label>
+                                  <div className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-slate-500 font-medium min-h-[46px]">
+                                      {formData.facilityAddress || ''}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -232,13 +284,31 @@ export const DoctorSettingsPage = () => {
                                 <div className="space-y-4">
                                     <label className="flex flex-col gap-1">
                                         <p className="text-slate-500 text-xs font-medium uppercase">Current Password</p>
-                                        <input className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all outline-none focus:ring-2 focus:ring-primary/20" placeholder="••••••••" type="password"/>
+                                        <input 
+                                            className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all outline-none focus:ring-2 focus:ring-primary/20" 
+                                            placeholder="••••••••" 
+                                            type="password"
+                                            value={currentPassword}
+                                            onChange={(e) => setCurrentPassword(e.target.value)}
+                                        />
                                     </label>
                                     <label className="flex flex-col gap-1">
                                         <p className="text-slate-500 text-xs font-medium uppercase">New Password</p>
-                                        <input className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all outline-none focus:ring-2 focus:ring-primary/20" placeholder="••••••••" type="password"/>
+                                        <input 
+                                            className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all outline-none focus:ring-2 focus:ring-primary/20" 
+                                            placeholder="••••••••" 
+                                            type="password"
+                                            value={newPassword}
+                                            onChange={(e) => setNewPassword(e.target.value)}
+                                        />
                                     </label>
-                                    <button className="bg-slate-100 text-[#0e171b] px-4 py-2 rounded font-bold text-sm hover:bg-slate-200 transition-colors">Change Password</button>
+                                    <button 
+                                        onClick={handleChangePassword}
+                                        disabled={isUpdatingPassword}
+                                        className="bg-slate-100 text-[#0e171b] px-4 py-2 rounded font-bold text-sm hover:bg-slate-200 transition-colors disabled:opacity-50"
+                                    >
+                                        {isUpdatingPassword ? 'Updating...' : 'Change Password'}
+                                    </button>
                                 </div>
                             </div>
                             <div className="flex-1 bg-slate-50 p-4 rounded-lg border border-slate-100">
@@ -291,7 +361,13 @@ export const DoctorSettingsPage = () => {
                 {/* Footer Actions */}
                 <div className="flex items-center justify-end gap-4 mt-10 pb-20">
                     <button className="px-6 py-2.5 text-sm font-bold text-slate-500 hover:text-[#0e171b] transition-colors">Discard Changes</button>
-                    <button className="px-10 py-2.5 bg-primary text-white rounded-lg font-bold shadow-lg hover:bg-opacity-90 transition-all">Save All Settings</button>
+                    <button 
+                        onClick={handleSave} 
+                        disabled={isSaving} 
+                        className="px-10 py-2.5 bg-primary text-white rounded-lg font-bold shadow-lg hover:bg-opacity-90 transition-all disabled:opacity-50"
+                    >
+                        {isSaving ? 'Saving...' : 'Save All Settings'}
+                    </button>
                 </div>
             </div>
         </div>

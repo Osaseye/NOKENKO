@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
 export const Sidebar = () => {
     const { currentUser } = useAuth();
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const navigate = useNavigate();
 
     const toggleSidebar = () => setIsCollapsed(!isCollapsed);
 
@@ -23,7 +24,7 @@ export const Sidebar = () => {
             `}
         >
             <div className={`h-20 flex items-center px-6 ${isCollapsed ? 'justify-center px-0' : 'justify-start'}`}>
-                 <div className="flex items-center gap-3">
+                 <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/dashboard')}>
                     <img src="/icon.png" alt="Nokenko Logo" className="w-8 h-8 object-contain" />
                     {!isCollapsed && (
                         <span className="text-xl font-black tracking-tighter text-slate-900 font-display">Nokenko</span>
@@ -100,7 +101,11 @@ export const Sidebar = () => {
                         </div>
                     )}
                      {!isCollapsed && (
-                        <button className="text-slate-400 hover:text-slate-600 transition-colors">
+                        <button 
+                            className="text-slate-400 hover:text-slate-600 transition-colors"
+                            onClick={() => navigate('/settings')}
+                            title="Settings"
+                        >
                             <span className="material-symbols-outlined text-[20px]">settings</span>
                         </button>
                     )}

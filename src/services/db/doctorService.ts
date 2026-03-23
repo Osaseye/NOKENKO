@@ -9,10 +9,14 @@ import {
     doc,
     updateDoc,
     getDoc,
-    arrayUnion
+    arrayUnion,
+    limit,
+    startAfter,
+    orderBy
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 import type { UserProfile } from '@/types/schema';
+import { createNotification } from './notificationService';
 
 const USERS_COLLECTION = 'users';
 const ACCESS_REQUESTS_COLLECTION = 'access_requests';
@@ -94,18 +98,39 @@ export const searchPatient = async (searchTerm: string): Promise<UserProfile | n
 };
 
 // Get direct requests made by the hospital/admin
-export const getHospitalRequests = async (adminId: string): Promise<AccessRequest[]> => {
+export const getHospitalRequests = async (
+    adminId: string,
+    pageSize = 50,
+    startAfterDoc?: any
+): Promise<{ requests: AccessRequest[]; lastDoc: any | null }> => {
     try {
-        const q = query(
+        let q = query(
             collection(db, ACCESS_REQUESTS_COLLECTION),
-            where('requesterId', '==', adminId)
-            // We want all statutes or just approved? Usually approved + pending
+            where('requesterId', '==', adminId),
+            limit(pageSize * 3) // Get more docs since we rely on memory sorting
         );
+
+        // Cannot use startAfter securely without orderBy in Firestore, 
+        // so we just fetch plenty and do our best if no indexes exist.
+        // We'll filter in memory.
+
         const snap = await getDocs(q);
-        return snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as AccessRequest));
+        const docs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as AccessRequest));
+        
+        // Sort in memory since Firebase requires a composite index for where + orderBy
+        docs.sort((a, b) => {
+            const dateA = a.createdAt?.toMillis?.() || 0;
+            const dateB = b.createdAt?.toMillis?.() || 0;
+            return dateB - dateA;
+        });
+
+        return {
+            requests: docs.slice(0, pageSize),
+            lastDoc: snap.docs.length >= pageSize ? snap.docs[pageSize - 1] : null
+        };
     } catch (error) {
         console.error("Error fetching hospital requests:", error);
-        return [];
+        return { requests: [], lastDoc: null };
     }
 };
 
@@ -173,7 +198,7 @@ export const subscribeToRequestStatus = (requestId: string, callback: (status: s
     });
 };
 
-// Check if active access exists (Checks delegation or direct approval)
+// Check if active access exists (Checks delegation only)
 export const checkActiveAccess = async (doctorId: string, patientId: string) => {
     // 1. Check for delegation (The new standard way)
     const qDelegated = query(
@@ -183,19 +208,7 @@ export const checkActiveAccess = async (doctorId: string, patientId: string) => 
         where('status', '==', 'approved')
     );
     const snapDelegated = await getDocs(qDelegated);
-    if (!snapDelegated.empty) return true;
-
-    // 2. Check for direct request (Legacy or Direct Doctor access)
-    // We check 'requesterId' == doctorId
-    const qDirect = query(
-        collection(db, ACCESS_REQUESTS_COLLECTION),
-        where('patientId', '==', patientId),
-        where('requesterId', '==', doctorId),
-        where('status', '==', 'approved')
-    );
-    const snapDirect = await getDocs(qDirect);
-    
-    return !snapDirect.empty;
+    return !snapDelegated.empty;
 };
 
 // NEW: Delegate Access to a Doctor (Admin Function)
@@ -208,10 +221,27 @@ export const delegatePatientAccess = async (requestId: string, doctorId: string)
     // Optimistic update - Firestore handles existence check or will fail silently/with permission error if doesn't exist/allowed
     // But to be UX friendly, let's just do update.
     try {
+        const reqSnap = await getDoc(requestRef);
+        if (!reqSnap.exists()) throw new Error("Request not found");
+        const patientId = reqSnap.data().patientId;
+
+        const docRef = doc(db, USERS_COLLECTION, doctorId);
+        const docSnap = await getDoc(docRef);
+        const docName = docSnap.exists() ? docSnap.data().displayName : "Doctor";
+
+        const adminName = auth.currentUser?.displayName || "Admin";
+
         await updateDoc(requestRef, {
             delegatedDoctorIds: arrayUnion(doctorId),
             updatedAt: serverTimestamp()
         });
+
+        await createNotification(
+            patientId,
+            "Access Granted",
+            `Admin ${adminName} has granted Dr. ${docName} access to your records.`,
+            "info"
+        );
     } catch (error: any) {
         console.error("Error delegating access:", error);
         throw new Error("Could not update access record: " + error.message);
@@ -242,50 +272,77 @@ export const respondToAccessRequest = async (requestId: string, approved: boolea
 };
 
 
-// Get all patients assigned to a specific doctor (Delegated Access)
-export const getMyPatients = async (doctorId: string): Promise<UserProfile[]> => {
+// Get all patients assigned to a specific doctor (Delegated Access only)
+export const getMyPatients = async (
+    doctorId: string,
+    pageSize = 20,
+    startAfterDoc?: any
+): Promise<{ patients: UserProfile[]; lastDoc: any | null }> => {
     try {
         // Find requests where this doctor is in the delegated list
-        const q = query(
+        const qDelegated = query(
             collection(db, ACCESS_REQUESTS_COLLECTION),
             where('delegatedDoctorIds', 'array-contains', doctorId),
-            where('status', '==', 'approved')
+            limit(pageSize * 3) // Fetch more then filter/sort in memory
         );
-        const snap = await getDocs(q);
         
-        if (snap.empty) return [];
+        const snapDelegated = await getDocs(qDelegated);
+        const allDocs = [...snapDelegated.docs];
+        
+        if (allDocs.length === 0) return { patients: [], lastDoc: null };
+
+        // Filter for approved and sort
+        const validDocs = allDocs
+            .map(doc => doc.data() as AccessRequest)
+            .filter(req => req.status === 'approved')
+            .sort((a, b) => {
+                const dateA = a.createdAt?.toMillis?.() || 0;
+                const dateB = b.createdAt?.toMillis?.() || 0;
+                return dateB - dateA;
+            });
 
         // Extract unique patient IDs
-        const patientIds = [...new Set(snap.docs.map(doc => doc.data().patientId))];
+        const patientIds = [...new Set(validDocs.map(doc => doc.patientId))].slice(0, pageSize);
         
-        if (patientIds.length === 0) return [];
+        if (patientIds.length === 0) return { patients: [], lastDoc: null };
 
-        // Fetch patient profiles in parallel
-        // For large datasets, this should use 'in' queries in batches of 10 or pagination
-        const userRef = collection(db, USERS_COLLECTION);
-        const patientPromises = patientIds.map(pid => getDoc(doc(userRef, pid)));
+        const chunks = [];
+        for (let i = 0; i < patientIds.length; i += 30) {
+            chunks.push(patientIds.slice(i, i + 30));
+        }
         
-        const patientSnaps = await Promise.all(patientPromises);
+        const results = await Promise.all(
+            chunks.map(chunk =>
+                getDocs(query(collection(db, USERS_COLLECTION), where('uid', 'in', chunk)))
+            )
+        );
         
-        return patientSnaps
-            .filter(docSnap => docSnap.exists())
-            .map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as unknown as UserProfile));
+        const patients = results.flatMap(snapRes => snapRes.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as unknown as UserProfile)));
+        const lastDoc = patientIds.length === pageSize ? allDocs[allDocs.length - 1] : null;
+
+        return { patients, lastDoc };
     } catch (error) {
         console.error("Error fetching my patients:", error);
-        return [];
+        return { patients: [], lastDoc: null };
     }
 };
 
 export const getDoctorStats = async (doctorId: string) => {
     try {
-        // 1. Total Patients (Delegated)
-        const q = query(
+        // 1. Total Patients (Delegated access only)
+        const qDelegated = query(
             collection(db, ACCESS_REQUESTS_COLLECTION),
             where('delegatedDoctorIds', 'array-contains', doctorId),
             where('status', '==', 'approved')
         );
-        const snap = await getDocs(q);
-        const totalPatients = snap.size; // Direct size count is faster than Set if 1 request per patient
+        
+        const snapDelegated = await getDocs(qDelegated);
+        
+        // Use a Set to ensure we don't double count
+        const patientIds = new Set<string>();
+        snapDelegated.docs.forEach(doc => patientIds.add(doc.data().patientId));
+        
+        const totalPatients = patientIds.size;
 
         // 2. Today's Appointments (Mock)
         const todayAppointments = 0; 

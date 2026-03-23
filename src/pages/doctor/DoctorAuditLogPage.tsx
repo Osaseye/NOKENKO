@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { getUserAuditHistory } from '@/services/api/auditService';
 import { formatDateTime } from '@/utils/dateFormatter';
+import { getSafeDate } from '@/utils/dateFormatter';
 import type { AuditLog } from '@/types';
 
 export const DoctorAuditLogPage = () => {
@@ -116,7 +117,7 @@ export const DoctorAuditLogPage = () => {
                                 ) : (
                                     logs.map((log) => (
                                         <tr key={log.id} className="hover:bg-slate-50 transition-colors">
-                                            <td className="px-6 py-4 text-slate-600 font-mono text-xs font-semibold">{formatDateTime(log.timestamp)}</td>
+                                            <td className="px-6 py-4 text-slate-600 font-mono text-xs font-semibold">{formatDateTime(getSafeDate(log.timestamp))}</td>
                                             <td className="px-6 py-4 text-slate-900 text-sm font-bold font-mono">
                                                 {log.resourceId ? `...${log.resourceId.slice(-6)}` : 'N/A'}
                                             </td>
@@ -130,7 +131,7 @@ export const DoctorAuditLogPage = () => {
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-slate-500 text-sm">
-                                                {String((log.metadata as any)?.ip || '192.168.x.x')} <span className="text-slate-300 mx-1">•</span> Web Client
+                                                {log.ipAddress || '192.168.x.x'} <span className="text-slate-300 mx-1">•</span> Web Client
                                             </td>
                                         </tr>
                                     ))

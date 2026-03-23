@@ -19,55 +19,6 @@ import { auth } from '../firebase';
 import { createUserProfile, getUserProfile, updateUserProfile } from '../db/userService'; // Added updateUserProfile
 import { createDigitalTwin } from '../db/twinService';
 
-// Admin helper: Create Doctor account without logging out the current admin
-export const createDoctorAccount = async (adminId: string, doctorData: any) => {
-    // 1. Initialize a secondary app instance to avoid kicking the admin out
-    const secondaryAppName = 'SecondaryAuth';
-    const secondaryApp = !getApps().length || !getApps().find(a => a.name === secondaryAppName) 
-        ? initializeApp(firebaseConfig, secondaryAppName) 
-        : getApp(secondaryAppName);
-        
-    const secondaryAuth = getAuth(secondaryApp);
-
-    try {
-        // 2. Create the doctor account on the secondary instance
-        const userCredential = await createUserWithEmailAndPassword(
-            secondaryAuth, 
-            doctorData.email, 
-            doctorData.password
-        );
-        const doctorUser = userCredential.user;
-
-        // 3. Create Profile in Firestore (using the PRIMARY admin auth context implicitly via createUserProfile)
-        // Note: We use the UID from the secondary creation, but the write happens via the primary authenticated admin
-        await createUserProfile(doctorUser.uid, {
-            email: doctorData.email,
-            displayName: `Dr. ${doctorData.firstName} ${doctorData.lastName}`,
-            role: 'provider',
-            hospitalId: adminId, // Link to this admin
-            nokenkoId: doctorData.nokenkoId,
-            medicalLicenseNumber: doctorData.licenseNumber,
-            professionalInfo: {
-                specialty: doctorData.specialty,
-                yearsExperience: doctorData.yearsExperience,
-                bio: doctorData.bio,
-                medicalLicenseNumber: doctorData.licenseNumber
-            },
-            onboardingStatus: 'completed'
-        });
-
-        // 4. Sign out the secondary auth so it doesn't linger
-        await firebaseSignOut(secondaryAuth);
-        
-        return doctorUser.uid;
-    } catch (error) {
-        console.error("Error creating doctor account:", error);
-        // Ensure we sign out secondary auth even on error
-        await firebaseSignOut(secondaryAuth).catch(() => {});
-        throw error;
-    }
-};
-
 // Add the updateProfilePhoto helper
 export const updateProfilePhoto = async (userId: string, file: File) => {
     try {

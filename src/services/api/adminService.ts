@@ -10,7 +10,9 @@ import {
     where,
     getDocs,
     getDoc,
-    updateDoc
+    updateDoc,
+    limit,
+    startAfter
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { firebaseConfig } from '@/services/firebase/config';
@@ -69,7 +71,6 @@ export const createDoctorAccount = async (adminId: string, doctorData: CreateDoc
             role: 'provider',
             hospitalId: adminId, // Link to Hospital Admin
             providerId: `DR-${newDoctorUid.slice(0, 6).toUpperCase()}`,
-            tempPassword: password, // Store temporary password for Admin view
             medicalLicenseNumber: doctorData.medicalLicenseNumber,
             professionalInfo: {
                 specialty: doctorData.specialty,
@@ -97,18 +98,29 @@ export const createDoctorAccount = async (adminId: string, doctorData: CreateDoc
 /**
  * Fetch all doctors (providers) in the system.
  */
-export const getHospitalDoctors = async (hospitalId: string): Promise<UserProfile[]> => {
+export const getHospitalDoctors = async (
+    hospitalId: string,
+    pageSize = 50,
+    startAfterDoc?: any
+): Promise<{ doctors: UserProfile[]; lastDoc: any | null }> => {
     try {
-        // Query for all providers regardless of hospitalId (to include legacy accounts)
-        const q = query(
+        let q = query(
             collection(db, USERS_COLLECTION),
-            where('role', '==', 'provider')
+            where('role', '==', 'provider'),
+            where('hospitalId', '==', hospitalId),
+            limit(pageSize)
         );
+
+        if (startAfterDoc) q = query(q, startAfter(startAfterDoc));
+
         const snapshot = await getDocs(q);
-        return snapshot.docs.map(doc => doc.data() as UserProfile);
+        return {
+            doctors: snapshot.docs.map(doc => doc.data() as UserProfile),
+            lastDoc: snapshot.docs.length === pageSize ? snapshot.docs[snapshot.docs.length - 1] : null
+        };
     } catch (error) {
         console.error("Error fetching doctors:", error);
-        return [];
+        return { doctors: [], lastDoc: null };
     }
 };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { DigitalTwin } from '@/components/visualizations/DigitalTwin';
 import { useAuth } from '@/context/AuthContext';
 import { useTwin } from '@/hooks/useTwin';
@@ -10,6 +11,8 @@ import { format } from 'date-fns';
 import type { AccessRequest } from '@/services/db/doctorService';
 import { toast } from 'sonner';
 import { ShieldCheck, X, Check } from 'lucide-react';
+import { systemsToMuscles } from '@/utils/twinMapper';
+import { getSafeDate, formatRelativeTime } from '@/utils/dateFormatter';
 
 // Helper to safely extract metric values which might be objects { value, trend }
 const getVal = (val: any) => {
@@ -18,6 +21,7 @@ const getVal = (val: any) => {
 }
 
 export const DashboardPage = () => {
+  const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { twin, loading: twinLoading } = useTwin();
   
@@ -34,7 +38,7 @@ export const DashboardPage = () => {
           try {
               const records = await getUserRecords(currentUser.uid);
               // Filter for records created by a provider (has providerId and not self-upload)
-              const visitRecord = records.find(r => r.providerId && r.providerId !== 'self-upload' && r.providerId !== currentUser.uid);
+              const visitRecord = records.records.find((r: any) => r.providerId && r.providerId !== 'self-upload' && r.providerId !== currentUser.uid);
               
               if (visitRecord && visitRecord.providerId) {
                   const docRef = doc(db, 'users', visitRecord.providerId);
@@ -137,7 +141,10 @@ export const DashboardPage = () => {
           <p className="text-slate-500 mt-1">Here is your daily health overview.</p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="group relative p-3 rounded-2xl bg-white text-slate-400 hover:text-primary hover:bg-blue-50/50 transition-all duration-300 shadow-sm hover:shadow-md border border-slate-100 hover:border-blue-100">
+          <button 
+            className="group relative p-3 rounded-2xl bg-white text-slate-400 hover:text-primary hover:bg-blue-50/50 transition-all duration-300 shadow-sm hover:shadow-md border border-slate-100 hover:border-blue-100"
+            onClick={() => navigate('/notifications')}
+          >
             <span className="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform duration-300">notifications</span>
             <span className="absolute top-3 right-3.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white animate-pulse"></span>
             
@@ -182,7 +189,7 @@ export const DashboardPage = () => {
                   </span>
                   <span className="text-xs text-slate-400 flex items-center">
                     <span className="material-symbols-outlined text-[14px] mr-1">sync</span> 
-                    Synced 2 mins ago
+                    {twin?.updatedAt ? `Synced ${formatRelativeTime(getSafeDate(twin.updatedAt)).toLowerCase()}` : 'Syncing...'}
                   </span>
                 </div>
                 <h2 className="text-2xl font-bold text-slate-900 mb-2">My Digital Twin</h2>
@@ -191,7 +198,10 @@ export const DashboardPage = () => {
                 </p>
               </div>
               <div className="mt-6">
-                <button className="bg-primary hover:bg-blue-900 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2 text-sm">
+                <button 
+                  onClick={() => navigate('/twin')}
+                  className="bg-primary hover:bg-blue-900 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2 text-sm"
+                >
                   <span className="material-symbols-outlined text-[20px]">science</span>
                   Generate New Twin Analysis
                 </button>
@@ -212,7 +222,7 @@ export const DashboardPage = () => {
                           type="anterior" 
                           gender={displayGender} 
                           height={320}
-                          highlightedMuscles={[]}
+                          highlightedMuscles={systemsToMuscles(twin?.systems)}
                       />
                       
                       {/* Floating Status Dots Overlay */}

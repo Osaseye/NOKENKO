@@ -15,6 +15,7 @@ import {
     Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { CredentialsModal } from '@/components/features/admin/CredentialsModal';
 
 export const DoctorManagementPage = () => {
     const { currentUser } = useAuth();
@@ -23,6 +24,7 @@ export const DoctorManagementPage = () => {
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [createdDoctor, setCreatedDoctor] = useState<{ email: string, password: string } | null>(null);
     
     // New Doctor Form State
     const [formData, setFormData] = useState({
@@ -46,7 +48,7 @@ export const DoctorManagementPage = () => {
         setLoading(true);
         try {
             const data = await getHospitalDoctors(currentUser.uid);
-            setDoctors(data);
+            setDoctors(data.doctors || []);
         } catch (error) {
             console.error(error);
             toast.error("Failed to load doctors");
@@ -63,8 +65,7 @@ export const DoctorManagementPage = () => {
         try {
             const result = await createDoctorAccount(currentUser.uid, formData);
             toast.success("Doctor account created successfully", { duration: 5000 });
-            // Show password in alert or dedicated modal since toast might disappear
-            alert(`Doctor created! \n\nEmail: ${result.email}\nPassword: ${result.password}\n\nPlease save these credentials securely.`);
+            setCreatedDoctor({ email: result.email, password: result.password });
             
             setIsCreateModalOpen(false);
             setFormData({
@@ -154,7 +155,7 @@ export const DoctorManagementPage = () => {
                                         <h3 className="font-semibold text-slate-900 leading-tight">{doctor.displayName}</h3>
                                         <p className="text-sm text-slate-500 mt-0.5">{doctor.professionalInfo?.specialty || 'General Practice'}</p>
                                         <div className="mt-2 text-xs font-mono text-slate-400 bg-slate-50 px-2 py-0.5 rounded inline-block border border-slate-100">
-                                            {doctor.providerId || 'ID Pending'}
+                                            {doctor.providerId || doctor.uid?.substring(0, 8).toUpperCase() || 'ID Pending'}
                                         </div>
                                     </div>
                                 </div>
@@ -278,6 +279,11 @@ export const DoctorManagementPage = () => {
                     </div>
                 </div>
             )}
+
+            <CredentialsModal 
+                credentials={createdDoctor} 
+                onClose={() => setCreatedDoctor(null)} 
+            />
         </div>
     );
 };

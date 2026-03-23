@@ -9,6 +9,7 @@ import { type UserProfile, type HealthRecord } from '@/types/schema';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { getSafeDate } from '@/utils/dateFormatter';
+import { systemsToMuscles } from '@/utils/twinMapper';
 
 export const PatientDetailPage = () => {
     const { id } = useParams();
@@ -27,7 +28,7 @@ export const PatientDetailPage = () => {
         if (id) {
             getUserProfile(id).then(setPatientProfile).catch(console.error);
             getUserRecords(id).then((data) => {
-                setRecords(data);
+                setRecords(data.records);
                 setLoadingRecords(false);
             }).catch(console.error);
         }
@@ -142,7 +143,7 @@ export const PatientDetailPage = () => {
                                         type="anterior" 
                                         gender={twin?.attributes?.gender === 'female' ? 'female' : 'male'}
                                         height={320}
-                                        highlightedMuscles={[]}
+                                        highlightedMuscles={systemsToMuscles(twin?.systems)}
                                     />
                                 </div>
 

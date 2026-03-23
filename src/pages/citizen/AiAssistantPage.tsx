@@ -13,7 +13,7 @@ export const AiAssistantPage = () => {
 
     useEffect(() => {
         if (currentUser?.uid) {
-            getUserRecords(currentUser.uid).then(setRecords).catch(console.error);
+            getUserRecords(currentUser.uid).then(res => setRecords(res.records)).catch(console.error);
         }
     }, [currentUser]);
 

@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/services/firebase';
+import { getMyPatients } from '@/services/db/doctorService';
+import { getUserAuditHistory } from '@/services/api/auditService';
+import type { AuditLog } from '@/types';
 import { resetDoctorPassword } from '@/services/api/adminService';
 import type { UserProfile } from '@/types/schema';
 import { Button } from '@/components/common/Button';
@@ -28,10 +31,47 @@ export const DoctorDetailPage = () => {
     const [loading, setLoading] = useState(true);
     const [reseting, setReseting] = useState(false);
     const [activeTab, setActiveTab] = useState<'overview' | 'patients' | 'files' | 'activity'>('overview');
+    
+    // Additional state for tabs
+    const [patients, setPatients] = useState<UserProfile[]>([]);
+    const [loadingPatients, setLoadingPatients] = useState(false);
+    
+    const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+    const [loadingAudit, setLoadingAudit] = useState(false);
 
     useEffect(() => {
-        if (id) fetchDoctorDetails();
+        if (id) {
+            fetchDoctorDetails();
+            fetchPatients();
+            fetchAudit();
+        }
     }, [id]);
+
+    const fetchPatients = async () => {
+        if (!id) return;
+        setLoadingPatients(true);
+        try {
+            const { patients } = await getMyPatients(id, 50);
+            setPatients(patients);
+        } catch (error) {
+            console.error("Failed to load patients", error);
+        } finally {
+            setLoadingPatients(false);
+        }
+    };
+
+    const fetchAudit = async () => {
+        if (!id) return;
+        setLoadingAudit(true);
+        try {
+            const logs = await getUserAuditHistory(id);
+            setAuditLogs(logs);
+        } catch (error) {
+            console.error("Failed to load audit logs", error);
+        } finally {
+            setLoadingAudit(false);
+        }
+    };
 
     const fetchDoctorDetails = async () => {
         try {
@@ -132,7 +172,7 @@ export const DoctorDetailPage = () => {
                             </span>
                             <span className="flex items-center gap-1.5 text-sm">
                                 <Shield className="w-4 h-4" />
-                                {doctor.providerId || 'ID Pending'}
+                                {doctor.providerId || doctor.uid?.substring(0, 8).toUpperCase() || 'ID Pending'}
                             </span>
                         </div>
                     </div>
@@ -255,49 +295,110 @@ export const DoctorDetailPage = () => {
                 )}
 
                 {activeTab === 'patients' && (
-                    <Card className="p-12 text-center border-dashed">
-                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Users className="w-8 h-8 text-slate-300" />
+                    <Card className="p-0 overflow-hidden">
+                        <div className="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                            <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                {patients.length} Connected Patients
+                            </span>
                         </div>
-                        <h3 className="text-lg font-medium text-slate-900">Patient List</h3>
-                        <p className="text-slate-500 mt-1">
-                            This feature will list all patients currently assigned to Dr. {doctor.displayName.split(' ').pop()}.
-                        </p>
-                        <Button variant="outline" className="mt-6" disabled>
-                            View All Patients
-                        </Button>
+                        {loadingPatients ? (
+                            <div className="p-8 text-center text-slate-500 flex items-center justify-center gap-2">
+                                <Loader2 className="w-5 h-5 animate-spin" /> Loading patients...
+                            </div>
+                        ) : patients.length === 0 ? (
+                            <div className="p-12 text-center">
+                                <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                                <p className="text-slate-500">No patients are currently assigned to this doctor.</p>
+                            </div>
+                        ) : (
+                            <div className="divide-y divide-slate-100">
+                                {patients.map((p) => (
+                                    <div key={p.uid} className="p-4 flex items-center gap-4 hover:bg-slate-50/50 transition-colors cursor-pointer" onClick={() => navigate(`/admin/patients/${p.uid}`)}>
+                                        <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">
+                                            {p.displayName ? p.displayName.substring(0, 2).toUpperCase() : 'PT'}
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-medium text-slate-900">{p.displayName || 'Unknown Patient'}</p>
+                                            <p className="text-xs text-slate-500 mt-0.5">{p.email}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </Card>
                 )}
 
                 {activeTab === 'files' && (
-                    <Card className="p-12 text-center border-dashed">
-                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Shield className="w-8 h-8 text-slate-300" />
+                    <Card className="p-0 overflow-hidden">
+                        <div className="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                            <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Access Level & Scope
+                            </span>
                         </div>
-                        <h3 className="text-lg font-medium text-slate-900">File Permissions</h3>
-                        <p className="text-slate-500 mt-1">
-                            Manage file access and sharing permissions for this provider.
-                        </p>
+                        <div className="p-6 space-y-4">
+                            <div className="flex items-start gap-4 p-4 border rounded-xl border-slate-200">
+                                <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg shrink-0">
+                                    <Shield className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h4 className="font-medium text-slate-900">Standard Clinical View</h4>
+                                    <p className="text-sm text-slate-500 mt-1">
+                                        Dr. {doctor.displayName.split(' ').pop()} has access to {patients.length} patient profiles via explicit delegation. 
+                                        They can view lab reports, vitals, and write clinical notes for these connected patients.
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div className="flex items-start gap-4 p-4 border rounded-xl border-slate-200">
+                                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg shrink-0">
+                                    <FileText className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h4 className="font-medium text-slate-900">File Operations</h4>
+                                    <ul className="text-sm text-slate-500 mt-2 space-y-1 list-disc list-inside">
+                                        <li>Read-only access to historical lab results</li>
+                                        <li>Write access to new consultation notes</li>
+                                        <li>Ability to upload supplemental imaging or documents</li>
+                                        <li>No deletion rights for system audit records</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
                     </Card>
                 )}
 
                 {activeTab === 'activity' && (
                     <Card className="p-0 overflow-hidden">
-                         <div className="p-4 bg-slate-50 border-b border-slate-100 text-xs font-medium text-slate-500 uppercase tracking-wider">
-                            Recent Activity
+                        <div className="p-4 bg-slate-50 border-b border-slate-100 text-xs font-medium text-slate-500 uppercase tracking-wider">
+                            Real-Time Action Log
                         </div>
-                        <div className="divide-y divide-slate-100">
-                             {/* Placeholder items */}
-                            {[1, 2, 3].map((i) => (
-                                <div key={i} className="p-4 flex items-start gap-4 hover:bg-slate-50/50 transition-colors">
-                                    <div className="w-2 h-2 rounded-full bg-slate-300 mt-2 shrink-0" />
-                                    <div>
-                                        <p className="text-sm text-slate-900">Account profile updated</p>
-                                        <p className="text-xs text-slate-500 mt-0.5">2 days ago</p>
+                        {loadingAudit ? (
+                            <div className="p-8 text-center text-slate-500 flex items-center justify-center gap-2">
+                                <Loader2 className="w-5 h-5 animate-spin" /> Loading activity...
+                            </div>
+                        ) : auditLogs.length === 0 ? (
+                            <div className="p-12 text-center">
+                                <Activity className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                                <p className="text-slate-500">No recent activity recorded for this provider.</p>
+                            </div>
+                        ) : (
+                            <div className="divide-y divide-slate-100">
+                                {auditLogs.map((log) => (
+                                    <div key={log.id} className="p-4 flex items-start gap-4 hover:bg-slate-50/50 transition-colors">
+                                        <div className="w-2 h-2 rounded-full bg-emerald-400 mt-2 shrink-0" />
+                                        <div>
+                                            <p className="text-sm text-slate-900 font-medium">{log.action}</p>
+                                            <p className="text-xs text-slate-500 mt-0.5">
+                                                {log.details || 'No additional details'}
+                                            </p>
+                                            <p className="text-xs text-slate-400 mt-1">
+                                                {log.timestamp ? new Date((log.timestamp as any).seconds * 1000).toLocaleString() : 'Unknown Time'}
+                                            </p>
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        )}
                     </Card>
                 )}
             </div>

@@ -1,8 +1,9 @@
 // Audit logging service
 
-import { collection, addDoc, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { collection, addDoc, query, where, orderBy, getDocs, limit, startAfter, Timestamp } from 'firebase/firestore';
 import { db } from '@/services/firebase';
 import type { AuditLog, Role } from '@/types';
+import type { UserRole } from '@/types/schema';
 
 const AUDIT_COLLECTION = 'audit_logs';
 
@@ -15,15 +16,17 @@ export const createAuditLog = async (
   metadata?: Record<string, any>
 ): Promise<void> => {
   try {
-    const auditLog: Omit<AuditLog, 'id'> = {
+    const auditLog = {
       actorId,
-      actorRole,
+      userId: actorId, // Fallback since userId is required in schema
+      actorRole: actorRole as unknown as UserRole,
       action,
+      details: metadata ? JSON.stringify(metadata) : '',
       resourceType,
       resourceId,
-      timestamp: new Date().toISOString(),
-      metadata,
-    };
+      timestamp: Timestamp.now(),
+      status: 'success' as const
+    } as Omit<AuditLog, 'id'>;
 
     await addDoc(collection(db, AUDIT_COLLECTION), auditLog);
   } catch (error) {
@@ -34,10 +37,12 @@ export const createAuditLog = async (
 
 export const getAuditLogs = async (
   resourceId?: string,
-  resourceType?: string
-): Promise<AuditLog[]> => {
+  resourceType?: string,
+  pageSize = 50,
+  startAfterDoc?: any
+): Promise<{ logs: AuditLog[]; lastDoc: any | null }> => {
   try {
-    let q = query(collection(db, AUDIT_COLLECTION), orderBy('timestamp', 'desc'));
+    let q = query(collection(db, AUDIT_COLLECTION), orderBy('timestamp', 'desc'), limit(pageSize));
     
     if (resourceId) {
       q = query(q, where('resourceId', '==', resourceId));
@@ -47,14 +52,21 @@ export const getAuditLogs = async (
       q = query(q, where('resourceType', '==', resourceType));
     }
 
+    if (startAfterDoc) {
+      q = query(q, startAfter(startAfterDoc));
+    }
+
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as AuditLog[];
+    return {
+      logs: snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as AuditLog[],
+      lastDoc: snapshot.docs.length === pageSize ? snapshot.docs[snapshot.docs.length - 1] : null
+    };
   } catch (error) {
     console.error('Failed to fetch audit logs:', error);
-    return [];
+    return { logs: [], lastDoc: null };
   }
 };
 

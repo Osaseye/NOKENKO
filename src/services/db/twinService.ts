@@ -200,8 +200,18 @@ export const regenerateTwinAnalysis = async (userId: string, newData: any, dataT
 
         const result = await model.generateContent(prompt);
         const text = result.response.text();
-        const jsonStr = text.replace(/```json/g, '').replace(/```/g, '').trim();
-        const analysis = JSON.parse(jsonStr);
+        
+        let analysis: any;
+        try {
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error('No JSON object in response');
+            analysis = JSON.parse(jsonMatch[0]);
+        } catch (err) {
+            console.error('Failed to parse AI response:', text, err);
+            return null;
+        }
+
+        if (typeof analysis.overallScore !== 'number') return null;
 
         // Merge systems
         const updatedSystems = { ...twin.systems, ...analysis.systems };

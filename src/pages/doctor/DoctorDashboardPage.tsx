@@ -1,8 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { Skeleton } from '@/components/common/Skeleton';
-import { doc, updateDoc, getDoc } from 'firebase/firestore';
-import { db } from '@/services/firebase';
 import { getDoctorStats, getMyPatients, searchPatient, checkActiveAccess } from '@/services/db/doctorService';
 import { useAuth } from '@/context/AuthContext';
 import type { UserProfile } from '@/types/schema';
@@ -30,7 +28,7 @@ export const DoctorDashboardPage = () => {
                         getMyPatients(user.uid)
                     ]);
                     setStats(statsData);
-                    setRecentPatients(patientsData.slice(0, 5)); // Just take 5 for recent
+                    setRecentPatients(patientsData.patients.slice(0, 5)); // Just take 5 for recent
                 } catch (error) {
                     console.error("Failed to load dashboard data", error);
                 } finally {
@@ -77,43 +75,6 @@ export const DoctorDashboardPage = () => {
         }
     };
 
-    const handleScanQR = async () => {
-        const sessionId = window.prompt("Simulate Camera Scan: Enter the Patient's QR Session ID (e.g., scan_...):");
-        if (!sessionId) return;
-
-        const toastId = toast.loading("Verifying code...");
-        try {
-            const sessionRef = doc(db, 'qr_sessions', sessionId);
-            const sessionSnap = await getDoc(sessionRef);
-
-            if (!sessionSnap.exists()) {
-                toast.error("Invalid QR Code: Session not found.", { id: toastId });
-                return;
-            }
-
-            const data = sessionSnap.data();
-            if (data.status === 'scanned') {
-                toast.error("This QR code has already been scanned.", { id: toastId });
-                return;
-            }
-
-            // Update to scanned
-            await updateDoc(sessionRef, {
-                status: 'scanned',
-                doctorScannedAt: new Date(), // We could add doctorId here if we had auth context easily accessible, but rules allow any auth user
-            });
-            
-            toast.success(`Successfully connected to patient! Access granted.`, { id: toastId });
-
-            // In a real app, you'd navigate to the patient's record using data.patientId
-            // navigate(/doctor/patients/${data.patientId});
-
-        } catch (error) {
-            console.error("Scan error:", error);
-            toast.error("Failed to process QR code.", { id: toastId });
-        }
-    };
-
     return (
         <div className="flex-1 flex flex-col gap-6 relative">
             {/* Header Area */}
@@ -138,18 +99,11 @@ export const DoctorDashboardPage = () => {
                             onClick={() => setShowManualCodeModal(true)}
                         >
                             <span className="material-symbols-outlined text-[20px]">keyboard</span>
-                            <span>Enter Code</span>
+                            <span>Search Patient</span>
                         </button>
-                        <button 
-                            className="flex items-center gap-2 cursor-pointer rounded-xl h-12 px-6 bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-700 text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0"
-                            onClick={handleScanQR}
-                        >
-                            <span className="material-symbols-outlined text-[20px]">qr_code_scanner</span>
-                            <span>Scan Code</span>
-                        </button>
-                        <button className="flex items-center gap-2 cursor-pointer rounded-xl h-12 px-6 bg-primary hover:bg-blue-800 text-white text-sm font-bold shadow-lg shadow-blue-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0" onClick={() => navigate('/doctor/patients/1/new-record')}>
+                        <button className="flex items-center gap-2 cursor-pointer rounded-xl h-12 px-6 bg-primary hover:bg-blue-800 text-white text-sm font-bold shadow-lg shadow-blue-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0" onClick={() => navigate('/doctor/patients')}>
                             <span className="material-symbols-outlined text-[20px]">add</span>
-                            <span>Quick Add Record</span>
+                            <span>Select Patient</span>
                         </button>
                     </div>
                 </div>

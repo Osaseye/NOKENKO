@@ -94,7 +94,7 @@ export const HealthRecordsPage = () => {
             ]);
             
             // Map Clinical Records
-            const mappedRecords: ClinicalRecord[] = docs.map(doc => ({
+            const mappedRecords: ClinicalRecord[] = docs.records.map((doc: any) => ({
                 id: doc.id,
                 type: doc.type,
                 title: doc.title,
@@ -112,7 +112,7 @@ export const HealthRecordsPage = () => {
             setClinicalRecords(mappedRecords);
 
             // Map Personal Logs
-            const mappedLogs: PersonalLog[] = logs.map(log => ({
+            const mappedLogs: PersonalLog[] = logs.logs.map((log: any) => ({
                 id: log.id,
                 title: 'Daily Check-in',
                 date: log.date ? new Date(log.date).toLocaleDateString() : 'N/A',

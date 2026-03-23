@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { getAuditLogs } from '@/services/db/auditService';
-import type { AuditLog } from '@/services/db/auditService';
+import type { AuditLog } from '@/types/schema';
 import { format } from 'date-fns';
 
 export const AuditTrailPage = () => {
@@ -23,8 +23,8 @@ export const AuditTrailPage = () => {
         setLoading(true);
         try {
             const data = await getAuditLogs(currentUser.uid);
-            // Sort by createdAt desc
-            const sorted = data.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+            // Sort by timestamp desc
+            const sorted = data.logs.sort((a: AuditLog, b: AuditLog) => b.timestamp.toMillis() - a.timestamp.toMillis());
             setLogs(sorted);
         } catch (error) {
             console.error("Failed to fetch logs", error);
@@ -86,7 +86,7 @@ export const AuditTrailPage = () => {
                         <div>
                             <p className="text-sm font-medium text-slate-500 mb-1">Last Update</p>
                             <p className="text-xl font-bold text-slate-800">
-                                {logs.length > 0 ? format(logs[0].createdAt.toDate(), 'MMM d') : '--'}
+                                {logs.length > 0 ? format(logs[0].timestamp.toDate(), 'MMM d') : '--'}
                             </p>
                         </div>
                         <div className="h-12 w-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
@@ -157,22 +157,22 @@ export const AuditTrailPage = () => {
                                         <td className="p-4 whitespace-nowrap">
                                             <div className="flex flex-col">
                                                 <span className="text-sm font-medium text-slate-800">
-                                                    {format(log.createdAt.toDate(), 'MMM d, yyyy')}
+                                                    {log.timestamp && format(log.timestamp.toDate(), 'MMM d, yyyy')}
                                                 </span>
                                                 <span className="text-xs text-slate-500">
-                                                    {format(log.createdAt.toDate(), 'h:mm a')}
+                                                    {log.timestamp && format(log.timestamp.toDate(), 'h:mm a')}
                                                 </span>
                                             </div>
                                         </td>
                                         <td className="p-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center font-bold text-xs border border-slate-200 text-slate-600">
-                                                    {log.performedBy[0]?.toUpperCase() || 'S'}
+                                                    {log.actorId[0]?.toUpperCase() || 'S'}
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-medium text-slate-800">{log.performedBy}</p>
+                                                    <p className="text-sm font-medium text-slate-800">{log.actorId}</p>
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">
-                                                        User
+                                                        {log.actorRole || 'System'}
                                                     </span>
                                                 </div>
                                             </div>

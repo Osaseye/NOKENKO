@@ -6,7 +6,10 @@ import {
     query, 
     where, 
     serverTimestamp,
-    orderBy 
+    orderBy,
+    limit,
+    startAfter,
+    DocumentSnapshot
 } from 'firebase/firestore';
 import { 
     ref, 
@@ -46,15 +49,26 @@ export const addDailyLog = async (
     }
 };
 
-export const getDailyLogs = async (userId: string) => {
+export const getDailyLogs = async (
+    userId: string,
+    pageSize = 20,
+    startAfterDoc?: DocumentSnapshot
+): Promise<{ logs: any[]; lastDoc: DocumentSnapshot | null }> => {
     try {
-        const q = query(
+        let q = query(
             collection(db, DAILY_LOGS_COLLECTION),
             where('userId', '==', userId),
-            orderBy('date', 'desc')
+            orderBy('date', 'desc'),
+            limit(pageSize)
         );
+        
+        if (startAfterDoc) q = query(q, startAfter(startAfterDoc));
+        
         const snapshot = await getDocs(q);
-        return snapshot.docs.map(doc => doc.data());
+        return {
+            logs: snapshot.docs.map(doc => doc.data()),
+            lastDoc: snapshot.docs.length === pageSize ? snapshot.docs[snapshot.docs.length - 1] : null
+        };
     } catch (error) {
         console.error("Error fetching daily logs:", error);
         throw error;
@@ -108,7 +122,6 @@ export const uploadHealthRecord = async (
 };
 
 // Create a clinical record (Vitals, Diagnosis, Prescriptions)
-// This function also handles the "Digital Twin Regeneration" by immediately updating the twin state
 export const createClinicalRecord = async (
     userId: string,
     data: {
@@ -171,71 +184,28 @@ export const createClinicalRecord = async (
 
     await setDoc(recordRef, newRecord);
 
-    // 3. REGENERATE DIGITAL TWIN (Client-Side Simulation of Cloud Logic)
-    if (twinId && data.vitals) {
-        const { sysBP, diaBP, heartRate, temp } = data.vitals;
-        
-        // Simple logic for status update
-        let newStatus = currentTwinData.status || 'Normal';
-        let newScore = currentTwinData.overallScore || 85;
-
-        // Hypertension Logic
-        if ((sysBP && sysBP > 140) || (diaBP && diaBP > 90)) {
-            newStatus = 'Attention';
-            newScore -= 10;
-        }
-        if ((sysBP && sysBP > 160) || (diaBP && diaBP > 100)) {
-            newStatus = 'Critical';
-            newScore -= 20;
-        }
-        // Recovery logic
-        if (sysBP && sysBP < 120 && diaBP && diaBP < 80 && newStatus !== 'Normal') {
-             // Improve score if returning to normal
-             newScore += 5;
-             if (newScore > 90) newStatus = 'Normal';
-        }
-
-        // Clamp Score
-        newScore = Math.max(0, Math.min(100, newScore));
-
-        const twinRef = doc(db, 'twins', twinId);
-        await setDoc(twinRef, {
-            ...currentTwinData,
-            status: newStatus,
-            overallScore: newScore,
-            updatedAt: serverTimestamp(),
-            metrics: {
-                ...currentTwinData.metrics,
-                systolic: sysBP || currentTwinData.metrics?.systolic,
-                diastolic: diaBP || currentTwinData.metrics?.diastolic,
-                heartRate: heartRate || currentTwinData.metrics?.heartRate,
-                temperature: temp || currentTwinData.metrics?.temperature
-            },
-            // Push to history array (limit to last 50 to avoid doc size limits in heavy production usage, but fine for MVP)
-            history: [
-                ...(currentTwinData.history || []),
-                {
-                    date: new Date().toISOString(),
-                    score: newScore,
-                    status: newStatus,
-                    event: 'Clinical Record Update'
-                }
-            ]
-        }, { merge: true });
-    }
-
     return newRecord;
 };
 
-// Get all records for a user
-export const getUserRecords = async (userId: string) => {
-    const q = query(
-        collection(db, RECORDS_COLLECTION), 
+// Get all records for a user with pagination
+export const getUserRecords = async (
+    userId: string,
+    pageSize = 20,
+    startAfterDoc?: DocumentSnapshot
+): Promise<{ records: HealthRecord[]; lastDoc: DocumentSnapshot | null }> => {
+    let q = query(
+        collection(db, RECORDS_COLLECTION),
         where("userId", "==", userId),
-        orderBy("uploadedAt", "desc")
+        orderBy("uploadedAt", "desc"),
+        limit(pageSize)
     );
+    
+    if (startAfterDoc) q = query(q, startAfter(startAfterDoc));
     
     const querySnapshot = await getDocs(q);
     
-    return querySnapshot.docs.map(doc => doc.data() as HealthRecord);
+    return {
+        records: querySnapshot.docs.map(doc => doc.data() as HealthRecord),
+        lastDoc: querySnapshot.docs.length === pageSize ? querySnapshot.docs[querySnapshot.docs.length - 1] : null
+    };
 };

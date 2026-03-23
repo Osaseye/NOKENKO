@@ -109,16 +109,9 @@ export interface AiExplanation {
   };
 }
 
-export interface AuditLog {
-  id: string;
-  actorId: string; // User or System ID
-  actorRole: Role;
-  action: string; // e.g., 'CREATE', 'READ', 'UPDATE', 'DELETE'
-  resourceType: string; // e.g., 'clinical_record', 'twin', 'consent'
-  resourceId: string;
-  timestamp: string;
-  metadata?: Record<string, unknown>;
-}
+// Export AuditLog from schema.ts
+export type { AuditLog } from './schema';
+export type { UserRole, UserProfile, HealthRecord } from './schema';
 
 // Biophysical Constraints
 export interface BiophysicalConstraints {

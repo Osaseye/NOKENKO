@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { getHospitalDoctors } from '@/services/api/adminService';
-import { getHospitalRequests } from '@/services/db/doctorService';
+import { getHospitalRequests, type AccessRequest } from '@/services/db/doctorService';
 import { Card } from '@/components/common/Card';
 import { 
     Users, 
@@ -27,17 +27,20 @@ export const AdminDashboardPage = () => {
 
             try {
                 // Fetch basic implementation stats
-                const [doctors, requests] = await Promise.all([
+                const [doctorsData, requestsData] = await Promise.all([
                     getHospitalDoctors(currentUser.uid),
                     getHospitalRequests(currentUser.uid)
                 ]);
 
+                const doctors = doctorsData.doctors || [];
+                const requests = requestsData.requests || [];
+
                 // Filter for approved requests to count active patients
-                const approvedRequests = requests.filter(r => r.status === 'approved');
+                const approvedRequests = requests.filter((r: AccessRequest) => r.status === 'approved');
                 
                 // Count unique patient IDs
-                const uniquePatients = new Set(approvedRequests.map(r => r.patientId)).size;
-                const pending = requests.filter(r => r.status === 'pending').length;
+                const uniquePatients = new Set(approvedRequests.map((r: AccessRequest) => r.patientId)).size;
+                const pending = requests.filter((r: AccessRequest) => r.status === 'pending').length;
 
                 setStats({
                     totalDoctors: doctors.length,
@@ -102,6 +105,13 @@ export const AdminDashboardPage = () => {
         },
     ];
 
+    const borderColors: Record<string, string> = {
+        emerald: '#10b981', // emerald-500
+        blue: '#3b82f6',    // blue-500
+        amber: '#f59e0b',   // amber-500
+        indigo: '#6366f1'   // indigo-500
+    };
+
     return (
         <div className="space-y-8">
             <div className="flex justify-between items-end">
@@ -117,7 +127,7 @@ export const AdminDashboardPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {statCards.map((stat, idx) => (
                     <Link key={idx} to={stat.link} className="block group">
-                        <Card className="p-6 h-full hover:shadow-md transition-all duration-200 border-l-4" style={{ borderLeftColor: `var(--tw-${stat.color}-500)` }}>
+                        <Card className="p-6 h-full hover:shadow-md transition-all duration-200 border-l-4" style={{ borderLeftColor: borderColors[stat.color] || borderColors.blue }}>
                             <div className="flex items-start justify-between mb-4">
                                 <div className={`p-3 rounded-xl ${stat.bgColor} ${stat.textColor}`}>
                                    <stat.icon className="w-6 h-6" />
