@@ -8,6 +8,7 @@ import { NotFoundPage } from '@/pages/public/NotFoundPage';
 // import LandingPage from '@/pages/public/LandingPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { ProviderLoginPage } from '@/pages/auth/ProviderLoginPage';
+import { AdminLoginPage } from '@/pages/auth/AdminLoginPage';
 import { AdminRegisterPage } from '@/pages/auth/AdminRegisterPage';
 import { RoleSelectionPage } from '@/pages/auth/RoleSelectionPage';
 import { IdentityStep } from '@/pages/onboarding/IdentityStep';
@@ -30,6 +31,7 @@ import { SupportPage } from '@/pages/citizen/SupportPage';
 import { AuditTrailPage } from '@/pages/citizen/AuditTrailPage';
 import { EditProfilePage } from '@/pages/citizen/EditProfilePage';
 import { NotificationsPage } from '@/pages/citizen/NotificationsPage';
+import { IceProfileWizard } from '@/pages/citizen/IceProfileWizard';
 import { DraggableAiIcon } from '@/components/common/DraggableAiIcon';
 import { DoctorOnboardingPage } from '@/pages/doctor/DoctorOnboardingPage';
 import { DoctorLayout } from '@/components/layout/DoctorLayout';
@@ -42,7 +44,6 @@ import { RecordDetailPage } from '@/pages/doctor/RecordDetailPage';
 import { DoctorAuditLogPage } from '@/pages/doctor/DoctorAuditLogPage';
 import { DoctorSettingsPage } from '@/pages/doctor/DoctorSettingsPage';
 import { DoctorSupportPage } from '@/pages/doctor/DoctorSupportPage';
-import { EmergencyProfilePage } from '@/pages/citizen/EmergencyProfilePage';
 import { QrScanPage } from '@/pages/citizen/QrScanPage';
 import { PageLoader } from '@/components/common/PageLoader';
 import { Toaster } from 'sonner';
@@ -70,6 +71,7 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/auth/role-selection" element={<RoleSelectionPage />} />
           <Route path="/auth/provider-login" element={<ProviderLoginPage />} />
+          <Route path="/auth/admin-login" element={<AdminLoginPage />} />
           <Route path="/auth/admin-setup" element={<AdminRegisterPage />} />
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/auth/join" element={<LoginPage />} />
@@ -123,12 +125,12 @@ function App() {
                 <Route path="/ai-assistant" element={<AiAssistantPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/settings/profile" element={<EditProfilePage />} />
+                <Route path="/settings/ice-setup" element={<IceProfileWizard />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/support" element={<SupportPage />} />
                 <Route path="/audit" element={<AuditTrailPage />} />
              </Route>
 
-             <Route path="/emergency-profile" element={<EmergencyProfilePage />} />
              <Route path="/twin/share" element={<QrScanPage />} />
           </Route>
 

@@ -177,16 +177,25 @@ export const SettingsPage = () => {
                 {/* Emergency ICE Profile Card */}
                 <section className="bg-white rounded-xl shadow-sm border border-red-100 overflow-hidden">
                      <div className="px-6 py-4 border-b border-red-50 bg-red-50/30 flex justify-between items-center">
-                        <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-red-600">emergency_home</span>
-                            Emergency ICE Profile
-                        </h3>
-                        {/* Status based on data presence */}
-                        <span className={`text-xs font-bold px-2 py-1 rounded border ${
-                            profile?.emergencyContact ? 'bg-green-100 text-green-700 border-green-200' : 'bg-slate-100 text-slate-500 border-slate-200'
-                        }`}>
-                            {profile?.emergencyContact ? 'ACTIVE' : 'INACTIVE'}
-                        </span>
+                        <div className="flex items-center gap-4">
+                            <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                                <span className="material-symbols-outlined text-red-600">emergency_home</span>
+                                Emergency ICE Profile
+                            </h3>
+                            {/* Status based on data presence */}
+                            <span className={`text-xs font-bold px-2 py-1 rounded border ${
+                                profile?.emergencyContact ? 'bg-green-100 text-green-700 border-green-200' : 'bg-slate-100 text-slate-500 border-slate-200'
+                            }`}>
+                                {profile?.emergencyContact ? 'ACTIVE' : 'INACTIVE'}
+                            </span>
+                        </div>
+                        <button 
+                            onClick={() => navigate('/settings/ice-setup')}
+                            className="text-red-600 text-sm font-medium hover:underline flex items-center gap-1"
+                        >
+                            <span className="material-symbols-outlined text-[18px]">edit</span>
+                            Configure ICE Profile
+                        </button>
                     </div>
                     
                     {profile?.emergencyContact ? (
@@ -205,7 +214,7 @@ export const SettingsPage = () => {
                             </div>
                              <div className="flex items-end">
                                 <button 
-                                    onClick={() => navigate('/emergency-profile')}
+                                    onClick={() => navigate('/settings/ice-setup')}
                                     className="text-primary font-bold text-sm hover:underline"
                                 >
                                     Update Contact
@@ -217,7 +226,7 @@ export const SettingsPage = () => {
                             <span className="material-symbols-outlined text-4xl">emergency_home</span>
                             <p className="text-sm font-medium">Emergency profile not configured.</p>
                             <button 
-                                onClick={() => navigate('/emergency-profile')}
+                                onClick={() => navigate('/settings/ice-setup')}
                                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 transition-all"
                             >
                                 Configure ICE Profile

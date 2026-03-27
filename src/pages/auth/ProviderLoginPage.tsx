@@ -42,10 +42,7 @@ export const ProviderLoginPage = () => {
         const userDoc = await getDoc(doc(db, 'users', user.uid));
         if (userDoc.exists()) {
             const userData = userDoc.data() as UserProfile;
-            if (userData.role === 'hospital_admin') {
-                toast.success("Welcome, Administrator!");
-                navigate('/admin/dashboard');
-            } else if (userData.role === 'provider') {
+            if (userData.role === 'provider') {
                 toast.success("Welcome back, Doctor!");
                 navigate('/doctor/dashboard');
             } else {

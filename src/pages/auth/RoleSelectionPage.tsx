@@ -5,10 +5,12 @@ import { Logo } from '@/components/common/Logo';
 export const RoleSelectionPage = () => {
   const navigate = useNavigate();
 
-  const handleRoleSelect = (role: 'patient' | 'provider') => {
+  const handleRoleSelect = (role: 'patient' | 'provider' | 'admin') => {
     // Navigate to the appropriate page based on role
     if (role === 'provider') {
         navigate('/auth/provider-login');
+    } else if (role === 'admin') {
+        navigate('/auth/admin-login');
     } else {
         navigate(`/auth/join?role=${role}`);
     }
@@ -53,7 +55,7 @@ export const RoleSelectionPage = () => {
         </div>
 
         {/* Cards Grid */}
-        <div className="grid md:grid-cols-2 gap-4 w-full max-w-2xl">
+        <div className="grid md:grid-cols-3 gap-4 w-full max-w-4xl">
           
           {/* Patient Card */}
           <button 
@@ -92,6 +94,25 @@ export const RoleSelectionPage = () => {
             </p>
 
             <div className="absolute inset-0 border-2 border-transparent group-hover:border-secondary/10 rounded-2xl pointer-events-none"></div>
+          </button>
+
+          {/* Admin Card */}
+          <button 
+            onClick={() => handleRoleSelect('admin')}
+            className="group relative flex flex-col items-start p-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm transition-all duration-200 text-left"
+          >
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform duration-200">
+              <span className="material-symbols-outlined text-2xl">admin_panel_settings</span>
+            </div>
+            
+            <h3 className="text-base font-semibold text-slate-900 mb-1 group-hover:text-purple-600 transition-colors">
+              Hospital Admin
+            </h3>
+            <p className="text-slate-500 text-sm mb-4 leading-snug">
+              Manage hospital settings, doctors, and organizational records.
+            </p>
+
+            <div className="absolute inset-0 border-2 border-transparent group-hover:border-purple-600/10 rounded-2xl pointer-events-none"></div>
           </button>
 
         </div>
