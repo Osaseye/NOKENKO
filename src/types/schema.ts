@@ -39,6 +39,8 @@ export interface UserProfile {
   dateOfBirth?: string; // Add alias for dob
   genotype?: string;
   bloodType?: string;
+  allergies?: string[];
+  conditions?: string[];
   nationality?: string;
   emergencyContact?: {
       name: string;
